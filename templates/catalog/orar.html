@@ -67,25 +67,27 @@
                 <div class="bg-bgMain border border-borderSubtle rounded-lg p-2.5 relative group">
                     <div class="flex items-center justify-between text-[11px] text-gray-400 mb-1">
                         <span>{{ o.ora_start|time:"H:i" }} – {{ o.ora_sfarsit|time:"H:i" }}</span>
-                        <a href="{% url 'sterge_ora' o.id %}" class="text-rose-400 opacity-70 hover:opacity-100">✕</a>
+                        <div class="flex items-center gap-1.5">
+                            {% if o.saptamana_tip == 'impara' %}
+                            <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-medium">Impară</span>
+                            {% elif o.saptamana_tip == 'para' %}
+                            <span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-medium">Pară</span>
+                            {% endif %}
+                            <a href="{% url 'sterge_ora' o.id %}" class="text-rose-400 opacity-70 hover:opacity-100">✕</a>
+                        </div>
                     </div>
                     <div class="text-xs font-semibold text-white flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ o.materie.culoare }};"></span>
                         <span>{{ o.materie.nume }}</span>
                     </div>
-                    <div class="flex items-center justify-between mt-1.5 gap-1">
-                        {% if o.sala %}
-                        <span class="text-[10px] text-gray-500">Sala {{ o.sala }}</span>
-                        {% else %}
-                        <span></span>
-                        {% endif %}
-
-                        {% if o.saptamana_tip == 'impara' %}
-                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-medium">Impară</span>
-                        {% elif o.saptamana_tip == 'para' %}
-                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-medium">Pară</span>
+                    {% if o.sala or o.materie.profesor %}
+                    <div class="flex items-center justify-between mt-1.5 gap-2 text-[10px] text-gray-500">
+                        <span class="shrink-0">{% if o.sala %}📍 {{ o.sala }}{% endif %}</span>
+                        {% if o.materie.profesor %}
+                        <span class="truncate text-right" title="Prof. {{ o.materie.profesor }}">👤 {{ o.materie.profesor }}</span>
                         {% endif %}
                     </div>
+                    {% endif %}
                 </div>
                 {% empty %}
                 <p class="text-xs text-gray-500 text-center py-6">Fără ore</p>
