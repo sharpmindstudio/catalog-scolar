@@ -1,41 +1,94 @@
 ﻿{% extends "catalog/base.html" %}
-{% block title %}Orar • {{ elev_curent.prenume }}{% endblock %}
+{% block title %}Orar Săptămânal • {{ elev_curent.prenume }}{% endblock %}
 {% block breadcrumb %}Orar Săptămânal{% endblock %}
 
 {% block content %}
 <div class="space-y-6">
-    <div class="bg-bgCard border border-borderSubtle rounded-xl p-4">
-        <h2 class="text-sm font-bold text-white mb-3">+ Adaugă oră în orar ({{ elev_curent.prenume }})</h2>
-        <form method="post" class="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
+    <!-- Bară Info Săptămână Curentă + Filtru Asimetric -->
+    <div class="bg-bgCard border border-borderSubtle rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs">
+            <span class="px-2.5 py-1 rounded-full bg-blue-600/20 border border-blue-500/30 text-blue-300 font-semibold">
+                📅 Acum: {{ sapt_curenta_label }}
+            </span>
+            <span class="text-gray-400 hidden sm:inline">Poți defini ore valabile în toate săptămânile sau doar în săptămânile pare / impare.</span>
+        </div>
+        <div class="flex items-center gap-1.5 text-xs">
+            <a href="?sapt=toate" class="px-3 py-1.5 rounded-lg border {% if filtru_sapt == 'toate' %}bg-blue-600 text-white border-blue-600{% else %}bg-bgMain border-borderSubtle text-gray-400 hover:text-white{% endif %}">Toate</a>
+            <a href="?sapt=impara" class="px-3 py-1.5 rounded-lg border {% if filtru_sapt == 'impara' %}bg-amber-600 text-white border-amber-600{% else %}bg-bgMain border-borderSubtle text-gray-400 hover:text-white{% endif %}">Săpt. Impară</a>
+            <a href="?sapt=para" class="px-3 py-1.5 rounded-lg border {% if filtru_sapt == 'para' %}bg-indigo-600 text-white border-indigo-600{% else %}bg-bgMain border-borderSubtle text-gray-400 hover:text-white{% endif %}">Săpt. Pară</a>
+        </div>
+    </div>
+
+    <!-- Formular Adăugare Oră -->
+    <div class="bg-bgCard border border-borderSubtle rounded-xl p-5">
+        <h2 class="text-base font-bold text-white mb-3">+ Adaugă Oră în Orar ({{ elev_curent.prenume }})</h2>
+        <form method="post" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
             {% csrf_token %}
-            <div><label class="text-xs text-gray-400 block mb-1">Ziua</label>{{ form.zi_saptamana }}</div>
-            <div><label class="text-xs text-gray-400 block mb-1">De la</label>{{ form.ora_start }}</div>
-            <div><label class="text-xs text-gray-400 block mb-1">Până la</label>{{ form.ora_sfarsit }}</div>
-            <div><label class="text-xs text-gray-400 block mb-1">Materie</label>{{ form.materie }}</div>
-            <div><label class="text-xs text-gray-400 block mb-1">Sală</label>{{ form.sala }}</div>
-            <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-4 rounded-lg text-sm transition">Adaugă</button>
+            <div class="md:col-span-2">
+                <label class="text-xs text-gray-400 block mb-1">Ziua</label>
+                {{ form.zi_saptamana }}
+            </div>
+            <div class="md:col-span-3">
+                <label class="text-xs text-gray-400 block mb-1">Materie</label>
+                {{ form.materie }}
+            </div>
+            <div class="md:col-span-2">
+                <label class="text-xs text-gray-400 block mb-1">Frecvență</label>
+                {{ form.saptamana_tip }}
+            </div>
+            <div class="md:col-span-2">
+                <label class="text-xs text-gray-400 block mb-1">Ora început</label>
+                {{ form.ora_start }}
+            </div>
+            <div class="md:col-span-2">
+                <label class="text-xs text-gray-400 block mb-1">Ora sfârșit</label>
+                {{ form.ora_sfarsit }}
+            </div>
+            <div class="md:col-span-1">
+                <label class="text-xs text-gray-400 block mb-1">Sală</label>
+                {{ form.sala }}
+            </div>
+            <div class="md:col-span-12 flex justify-end pt-1">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-5 rounded-lg text-sm">Adaugă în Orar</button>
+            </div>
         </form>
     </div>
 
+    <!-- Grilă 5 Zile -->
     <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
         {% for zi_num, zi_nume, ore in zile %}
         <div class="bg-bgCard border border-borderSubtle rounded-xl p-4">
-            <h3 class="text-sm font-bold text-white border-b border-borderSubtle pb-2 mb-3">{{ zi_nume }}</h3>
+            <h3 class="text-sm font-bold text-white border-b border-borderSubtle pb-2 mb-3 flex items-center justify-between">
+                <span>{{ zi_nume }}</span>
+                <span class="text-xs font-normal text-gray-500">{{ ore|length }} ore</span>
+            </h3>
             <div class="space-y-2.5">
                 {% for o in ore %}
-                <div class="bg-bgMain border border-borderSubtle rounded-lg p-3 relative group">
+                <div class="bg-bgMain border border-borderSubtle rounded-lg p-2.5 relative group">
                     <div class="flex items-center justify-between text-[11px] text-gray-400 mb-1">
                         <span>{{ o.ora_start|time:"H:i" }} – {{ o.ora_sfarsit|time:"H:i" }}</span>
-                        <a href="{% url 'sterge_ora' o.id %}" class="text-rose-400 opacity-0 group-hover:opacity-100 transition">✕</a>
+                        <a href="{% url 'sterge_ora' o.id %}" class="text-rose-400 opacity-70 hover:opacity-100">✕</a>
                     </div>
-                    <div class="text-sm font-semibold text-white flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full" style="background-color: {{ o.materie.culoare }};"></span>
-                        {{ o.materie.nume }}
+                    <div class="text-xs font-semibold text-white flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ o.materie.culoare }};"></span>
+                        <span>{{ o.materie.nume }}</span>
                     </div>
-                    {% if o.sala %}<div class="text-[11px] text-gray-500 mt-1">📍 {{ o.sala }}</div>{% endif %}
+                    <div class="flex items-center justify-between mt-1.5 gap-1">
+                        {% if o.sala %}
+                        <span class="text-[10px] text-gray-500">Sala {{ o.sala }}</span>
+                        {% else %}
+                        <span></span>
+                        {% endif %}
+
+                        {% if o.saptamana_tip == 'impara' %}
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-medium">Impară</span>
+                        {% elif o.saptamana_tip == 'para' %}
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-medium">Pară</span>
+                        {% endif %}
+                    </div>
                 </div>
                 {% empty %}
-                <p class="text-xs text-gray-500">Nicio oră configurată.</p>
+                <p class="text-xs text-gray-500 text-center py-6">Fără ore</p>
                 {% endfor %}
             </div>
         </div>

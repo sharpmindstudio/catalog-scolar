@@ -97,3 +97,4 @@ class AnScolarForm(forms.ModelForm):
             'data_start': forms.DateInput(attrs={'type': 'date'}),
             'data_sfarsit': forms.DateInput(attrs={'type': 'date'}),
         }
+

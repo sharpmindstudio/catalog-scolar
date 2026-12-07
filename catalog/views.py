@@ -29,6 +29,31 @@ def _get_context_base(request):
     return elev, an
 
 
+def _tip_saptamana_data(an, target_date):
+    """Returnează ('impara' sau 'para', nr_saptamana) calculat față de începutul anului școlar."""
+    ref = an.data_start if (an and an.data_start) else date(target_date.year, 9, 1)
+    luni_ref = ref - timedelta(days=ref.weekday())
+    luni_target = target_date - timedelta(days=target_date.weekday())
+    diff_sapt = max(0, (luni_target - luni_ref).days // 7)
+    nr_sapt = diff_sapt + 1
+    return ('impara' if nr_sapt % 2 == 1 else 'para'), nr_sapt
+
+
+def _ore_pentru_data(elev, an, target_date):
+    zi_sapt = target_date.isoweekday()
+    if zi_sapt > 5:
+        return []
+    tip_sapt, _ = _tip_saptamana_data(an, target_date)
+    return list(
+        Orar.objects.filter(
+            elev=elev,
+            an_scolar=an,
+            zi_saptamana=zi_sapt,
+            saptamana_tip__in=('toate', tip_sapt)
+        ).select_related('materie')
+    )
+
+
 def _urmatorul_program_scolar(elev, an, azi):
     zile_nume = ['', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică']
     evenimente_libere = list(
@@ -47,10 +72,13 @@ def _urmatorul_program_scolar(elev, an, azi):
         este_vacanta = any(e.data_start <= cand <= (e.data_sfarsit or e.data_start) for e in evenimente_libere)
         if este_vacanta:
             continue
-        ore = list(Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=zi_sapt).select_related('materie'))
+        ore = _ore_pentru_data(elev, an, cand)
+        tip_sapt, nr_sapt = _tip_saptamana_data(an, cand)
         return {
             'data': cand,
             'zi_nume': zile_nume[zi_sapt],
+            'tip_sapt': 'Săpt. Impară' if tip_sapt == 'impara' else 'Săpt. Pară',
+            'nr_sapt': nr_sapt,
             'ore': ore,
         }
     return None
@@ -104,10 +132,10 @@ def salveaza_pin(request):
         sec.save()
         if activ:
             request.session['pin_autentificat_la'] = time.time()
-            messages.success(request, "Protecția PIN a fost activată / actualizată (sesiune validă 30 min).")
+            messages.success(request, "Setările de securitate și formatul datei au fost salvate.")
         else:
             request.session.pop('pin_autentificat_la', None)
-            messages.info(request, "Protecția PIN a fost dezactivată.")
+            messages.info(request, "Setările au fost salvate (protecția PIN este dezactivată).")
     return redirect('setari')
 
 
@@ -218,8 +246,8 @@ def dashboard(request):
     grafic_labels = [f"{n.data.strftime('%d.%m')} ({n.materie.prescurtare})" for n in note_grafic]
     grafic_values = [n.valoare_numerica for n in note_grafic]
 
-    zi_sapt = azi.isoweekday()
-    orar_azi = Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=zi_sapt).select_related('materie') if zi_sapt <= 5 else []
+    orar_azi = _ore_pentru_data(elev, an, azi)
+    tip_sapt_azi, nr_sapt_azi = _tip_saptamana_data(an, azi)
     orar_urmator = _urmatorul_program_scolar(elev, an, azi)
 
     luni_ro = [
@@ -244,6 +272,8 @@ def dashboard(request):
         'grafic_labels': grafic_labels,
         'grafic_values': grafic_values,
         'orar_azi': orar_azi,
+        'tip_sapt_azi': 'Săpt. Impară' if tip_sapt_azi == 'impara' else 'Săpt. Pară',
+        'nr_sapt_azi': nr_sapt_azi,
         'orar_urmator': orar_urmator,
         'nota_form': NotaForm(elev=elev, an_scolar=an, initial={'data': azi}),
         'absenta_form': AbsentaForm(elev=elev, an_scolar=an, initial={'data': azi}),
@@ -264,11 +294,11 @@ def detalii_zi_api(request, data_str):
         an_scolar=an, data_start__lte=d, data_sfarsit__gte=d
     ).filter(Q(elev__isnull=True) | Q(elev=elev))
 
-    zi_sapt = d.isoweekday()
-    ore = Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=zi_sapt).select_related('materie') if zi_sapt <= 5 else []
+    ore = _ore_pentru_data(elev, an, d)
+    tip_sapt, nr_sapt = _tip_saptamana_data(an, d)
 
     return JsonResponse({
-        'data_afisare': formateaza_data_ro(d),
+        'data_afisare': f"{formateaza_data_ro(d)} (S{nr_sapt} • {'Impară' if tip_sapt == 'impara' else 'Pară'})",
         'data_iso': d.isoformat(),
         'note': [
             {
@@ -423,14 +453,26 @@ def orar_view(request):
     else:
         form = OrarForm(elev=elev, an_scolar=an)
 
+    filtru_sapt = request.GET.get('sapt', 'toate')
+    qs_base = Orar.objects.filter(elev=elev, an_scolar=an).select_related('materie')
+    if filtru_sapt in ('impara', 'para'):
+        qs_base = qs_base.filter(saptamana_tip__in=('toate', filtru_sapt))
+
+    tip_azi, nr_azi = _tip_saptamana_data(an, timezone.localdate())
+
     zile = [
-        (1, 'Luni', Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=1).select_related('materie')),
-        (2, 'Marți', Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=2).select_related('materie')),
-        (3, 'Miercuri', Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=3).select_related('materie')),
-        (4, 'Joi', Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=4).select_related('materie')),
-        (5, 'Vineri', Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=5).select_related('materie')),
+        (1, 'Luni', qs_base.filter(zi_saptamana=1)),
+        (2, 'Marți', qs_base.filter(zi_saptamana=2)),
+        (3, 'Miercuri', qs_base.filter(zi_saptamana=3)),
+        (4, 'Joi', qs_base.filter(zi_saptamana=4)),
+        (5, 'Vineri', qs_base.filter(zi_saptamana=5)),
     ]
-    return render(request, 'catalog/orar.html', {'zile': zile, 'form': form})
+    return render(request, 'catalog/orar.html', {
+        'zile': zile,
+        'form': form,
+        'filtru_sapt': filtru_sapt,
+        'sapt_curenta_label': f"Săptămâna {nr_azi} ({'Impară' if tip_azi == 'impara' else 'Pară'})",
+    })
 
 
 def sterge_ora(request, ora_id):
@@ -575,4 +617,3 @@ def sterge_eveniment(request, ev_id):
     ev.delete()
     messages.info(request, "Evenimentul / vacanța a fost ștearsă.")
     return redirect('setari')
-

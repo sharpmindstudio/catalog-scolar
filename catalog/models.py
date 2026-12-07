@@ -197,6 +197,8 @@ class Orar(models.Model):
     ora_sfarsit = models.TimeField()
     materie = models.ForeignKey(Materie, on_delete=models.CASCADE, related_name='ore_orar')
     sala = models.CharField(max_length=50, blank=True, default='')
+    SAPT_CHOICES = [('toate', 'Toate săptămânile'), ('impara', 'Săptămână Impară (S1, S3...)'), ('para', 'Săptămână Pară (S2, S4...)')]
+    saptamana_tip = models.CharField(max_length=10, choices=SAPT_CHOICES, default='toate', verbose_name='Săptămâna')
 
     class Meta:
         verbose_name = "Oră în Orar"
@@ -303,4 +305,5 @@ class SetariSecuritate(models.Model):
     def get_solo(cls):
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
+
 

@@ -106,6 +106,9 @@
 
         html.light-glass .text-emerald-400,
         html.light-glass .text-emerald-300 { color: #059669 !important; }
+        html.light-glass .text-emerald-950 { color: #064e3b !important; }
+        html.light-glass .text-amber-900 { color: #78350f !important; }
+        html.light-glass .text-rose-900 { color: #881337 !important; }
         html.light-glass .text-rose-400,
         html.light-glass .text-rose-300 { color: #e11d48 !important; }
         html.light-glass .text-amber-400,
@@ -301,7 +304,7 @@
         {% if messages %}
         <div class="px-4 md:px-6 pt-4 space-y-2">
             {% for message in messages %}
-            <div class="p-3 rounded-lg text-sm border {% if message.tags == 'warning' %}bg-amber-500/10 border-amber-500/30 text-amber-200{% elif message.tags == 'error' %}bg-rose-500/10 border-rose-500/30 text-rose-200{% else %}bg-emerald-500/10 border-emerald-500/30 text-emerald-200{% endif %}">
+            <div class="p-3 rounded-lg text-sm border {% if message.tags == 'warning' %}bg-amber-500/15 border-amber-500/40 text-amber-900 dark:text-amber-200 font-medium{% elif message.tags == 'error' %}bg-rose-500/15 border-rose-500/40 text-rose-900 dark:text-rose-200 font-medium{% else %}bg-emerald-500/15 border-emerald-500/40 text-emerald-950 dark:text-emerald-200 font-medium{% endif %}">
                 {{ message }}
             </div>
             {% endfor %}
@@ -547,3 +550,4 @@
     {% block extra_js %}{% endblock %}
 </body>
 </html>
+
