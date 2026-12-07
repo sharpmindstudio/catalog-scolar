@@ -1,0 +1,20 @@
+﻿from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('', views.dashboard, name='dashboard'),
+    path('schimba-elev/<int:elev_id>/', views.schimba_elev, name='schimba_elev'),
+    path('note/', views.lista_note, name='lista_note'),
+    path('note/sterge/<int:nota_id>/', views.sterge_nota, name='sterge_nota'),
+    path('absente/', views.lista_absente, name='lista_absente'),
+    path('absente/motiveaza/<int:absenta_id>/', views.motiveaza_absenta, name='motiveaza_absenta'),
+    path('absente/sterge/<int:absenta_id>/', views.sterge_absenta, name='sterge_absenta'),
+    path('orar/', views.orar_view, name='orar'),
+    path('orar/sterge/<int:ora_id>/', views.sterge_ora, name='sterge_ora'),
+    path('setari/', views.setari_view, name='setari'),
+    path('setari/copil/<int:elev_id>/editeaza/', views.editeaza_copil, name='editeaza_copil'),
+    path('setari/copil/<int:elev_id>/sterge/', views.sterge_copil, name='sterge_copil'),
+    path('setari/materie/<int:materie_id>/sterge/', views.sterge_materie, name='sterge_materie'),
+    path('setari/eveniment/<int:ev_id>/sterge/', views.sterge_eveniment, name='sterge_eveniment'),
+    path('api/zi/<str:data_str>/', views.detalii_zi_api, name='detalii_zi_api'),
+]

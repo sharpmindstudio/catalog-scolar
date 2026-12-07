@@ -1,0 +1,347 @@
+﻿{% extends "catalog/base.html" %}
+{% block title %}Dashboard • {{ elev_curent.prenume }}{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header Dashboard + Selector Lună -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-white tracking-tight">Dashboard — {{ elev_curent.prenume }}</h1>
+            <p class="text-xs text-gray-400 mt-0.5">
+                {% if modul_curent %}
+                    Activ: <span class="text-blue-400 font-medium">{{ modul_curent.nume }}</span> ({{ modul_curent.data_start|date:"d.m" }} – {{ modul_curent.data_sfarsit|date:"d.m.Y" }})
+                {% else %}
+                    În afara modulelor de curs (vacanță / perioadă liberă)
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <a href="?luna={{ luna_ant.month }}&an={{ luna_ant.year }}" class="bg-bgCard hover:bg-bgHover border border-borderSubtle px-3 py-1.5 rounded-lg text-sm">‹</a>
+            <div class="bg-bgCard border border-borderSubtle px-4 py-1.5 rounded-lg text-sm font-medium text-white flex items-center gap-2">
+                <span>📅</span> {{ luna_nume }} {{ anul_num }}
+            </div>
+            <a href="?luna={{ luna_urm.month }}&an={{ luna_urm.year }}" class="bg-bgCard hover:bg-bgHover border border-borderSubtle px-3 py-1.5 rounded-lg text-sm">›</a>
+            <a href="{% url 'dashboard' %}" class="bg-bgCard hover:bg-bgHover border border-borderSubtle px-3 py-1.5 rounded-lg text-xs text-gray-300">Azi</a>
+        </div>
+    </div>
+
+    <!-- GRID PRINCIPAL (Exact ca în modelul Firefly Pico) -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+
+        <!-- COLOANA STÂNGA: CALENDARUL INTERACTIV (5 coloane) -->
+        <div class="xl:col-span-5 bg-bgCard border border-borderSubtle rounded-xl p-4 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="text-base font-semibold text-white">Calendar Școlar</h2>
+                        <p class="text-xs text-gray-400">{{ luna_nume }} {{ anul_num }} • click pe zi pentru detalii</p>
+                    </div>
+                    <div class="flex items-center gap-2 text-[10px]">
+                        <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Notă</span>
+                        <span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">Absență</span>
+                        <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">Vacanță</span>
+                    </div>
+                </div>
+
+                <!-- Cap de tabel zile săptămână (Luni - Duminică) -->
+                <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-gray-500 mb-1.5">
+                    <div>Lun</div><div>Mar</div><div>Mie</div><div>Joi</div><div>Vin</div><div>Sâm</div><div>Dum</div>
+                </div>
+
+                <!-- Celule Zile -->
+                <div class="space-y-1">
+                    {% for sapt in saptamani_calendar %}
+                    <div class="grid grid-cols-7 gap-1">
+                        {% for zi in sapt %}
+                        <button type="button"
+                            onclick="deschideDetaliiZi('{{ zi.data|date:'Y-m-d' }}')"
+                            class="min-h-[76px] p-1.5 rounded-lg border text-left flex flex-col justify-between transition relative overflow-hidden
+                            {% if zi.este_azi %}
+                                bg-white text-gray-950 border-white ring-2 ring-blue-500/50
+                            {% elif not zi.in_luna %}
+                                bg-bgMain/40 border-transparent opacity-35
+                            {% elif zi.este_liber %}
+                                bg-amber-500/10 border-amber-500/25 hover:border-amber-400/50
+                            {% else %}
+                                bg-bgMain/90 border-borderSubtle hover:border-gray-500
+                            {% endif %}">
+
+                            <div class="flex items-center justify-between w-full">
+                                <span class="text-xs font-bold {% if zi.este_azi %}text-gray-900{% else %}text-gray-300{% endif %}">
+                                    {{ zi.data.day }}
+                                </span>
+                                {% if zi.este_liber and not zi.este_azi %}
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400" title="Vacanță / Zi liberă"></span>
+                                {% endif %}
+                            </div>
+
+                            <!-- Rezumat evenimente în celulă -->
+                            <div class="space-y-0.5 w-full mt-1">
+                                {% for n in zi.note|slice:":2" %}
+                                <div class="text-[10px] leading-tight font-semibold truncate px-1 rounded
+                                    {% if zi.este_azi %}bg-emerald-600 text-white{% else %}text-emerald-400{% endif %}">
+                                    {{ n.materie.prescurtare }}: {{ n.afisare }}
+                                </div>
+                                {% endfor %}
+
+                                {% for a in zi.absente|slice:":1" %}
+                                <div class="text-[10px] leading-tight font-semibold truncate px-1 rounded
+                                    {% if zi.este_azi %}bg-rose-600 text-white{% else %}text-rose-400{% endif %}">
+                                    ABS {{ a.materie.prescurtare }}
+                                </div>
+                                {% endfor %}
+
+                                {% if not zi.note and not zi.absente %}
+                                    {% for ev in zi.evenimente|slice:":1" %}
+                                    <div class="text-[9px] leading-tight truncate text-amber-400/90">
+                                        {{ ev.titlu }}
+                                    </div>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                        </button>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Orarul de Azi (Sub calendar) -->
+            <div class="mt-4 pt-3 border-t border-borderSubtle">
+                <div class="text-xs font-semibold text-gray-400 mb-2">🕒 Orarul de azi</div>
+                {% if orar_azi %}
+                <div class="flex flex-wrap gap-1.5">
+                    {% for o in orar_azi %}
+                    <span class="text-xs bg-bgMain border border-borderSubtle px-2.5 py-1 rounded-md text-gray-200">
+                        <span class="text-gray-500">{{ o.ora_start|time:"H:i" }}</span> {{ o.materie.nume }}
+                    </span>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-xs text-gray-500">Nu sunt ore configurate pentru azi (sau este weekend). Configurează orarul din meniul <strong>Orar Săptămânal</strong>.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- COLOANA MIJLOC: GRAFIC EVOLUȚIE + CARDURI SUMAR (4 coloane) -->
+        <div class="xl:col-span-4 space-y-5">
+            <!-- Grafic Evoluție Note -->
+            <div class="bg-bgCard border border-borderSubtle rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <div>
+                        <h3 class="text-sm font-semibold text-white">Evoluție Note</h3>
+                        <div class="text-2xl font-bold text-white mt-0.5">
+                            {% if media_generala %}{{ media_generala }}{% else %}--{% endif %}
+                            <span class="text-xs font-normal text-gray-400">media generală</span>
+                        </div>
+                    </div>
+                    <span class="text-xs px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
+                        An {{ an_activ.nume }}
+                    </span>
+                </div>
+                <div class="h-44">
+                    <canvas id="noteChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Carduri Sumar (Stil Transactions Summary) -->
+            <div class="bg-bgCard border border-borderSubtle rounded-xl p-4">
+                <h3 class="text-sm font-semibold text-white mb-3">Situație Generală</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-bgMain border border-borderSubtle rounded-lg p-3">
+                        <div class="text-xs text-gray-400">Total Note</div>
+                        <div class="text-xl font-bold text-emerald-400 mt-1">{{ total_note }}</div>
+                        <div class="text-[11px] text-gray-500 mt-0.5">înregistrate în an</div>
+                    </div>
+
+                    <div class="bg-bgMain border border-borderSubtle rounded-lg p-3">
+                        <div class="text-xs text-gray-400">Absențe Nemotivate</div>
+                        <div class="text-xl font-bold {% if abs_nemotivate >= an_activ.prag_absente_purtare %}text-rose-500{% else %}text-amber-400{% endif %} mt-1">
+                            {{ abs_nemotivate }} <span class="text-xs font-normal text-gray-500">/ {{ an_activ.prag_absente_purtare }}</span>
+                        </div>
+                        <div class="text-[11px] text-gray-500 mt-0.5">{{ abs_motivate }} motivate</div>
+                    </div>
+
+                    <div class="bg-bgMain border border-borderSubtle rounded-lg p-3">
+                        <div class="text-xs text-gray-400">Modul Activ</div>
+                        <div class="text-lg font-bold text-blue-400 mt-1">
+                            {% if modul_curent %}{{ modul_curent.nume }}{% else %}Vacanță{% endif %}
+                        </div>
+                        <div class="text-[11px] text-gray-500 mt-0.5">structura 5 module</div>
+                    </div>
+
+                    <div class="bg-bgMain border border-borderSubtle rounded-lg p-3">
+                        <div class="text-xs text-gray-400">Zile rămase modul</div>
+                        <div class="text-xl font-bold text-white mt-1">
+                            {% if zile_ramase_modul is not None %}{{ zile_ramase_modul }}{% else %}0{% endif %}
+                        </div>
+                        <div class="text-[11px] text-gray-500 mt-0.5">până la vacanță</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLOANA DREAPTA: MEDII PE MATERII (3 coloane) -->
+        <div class="xl:col-span-3 bg-bgCard border border-borderSubtle rounded-xl p-4">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-white">Medii pe Materii</h3>
+                <a href="{% url 'lista_note' %}" class="text-xs text-blue-400 hover:underline">Toate ›</a>
+            </div>
+
+            <div class="space-y-4">
+                {% for item in situatie_materii %}
+                <div>
+                    <div class="flex items-center justify-between text-xs mb-1">
+                        <span class="text-gray-200 font-medium truncate pr-2 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full inline-block" style="background-color: {{ item.materie.culoare }};"></span>
+                            {{ item.materie.nume }}
+                        </span>
+                        <span class="font-bold text-white shrink-0">
+                            {% if item.medie %}{{ item.medie }}{% else %}<span class="text-gray-500">-</span>{% endif %}
+                        </span>
+                    </div>
+                    <div class="w-full bg-bgMain rounded-full h-1.5 overflow-hidden">
+                        <div class="h-1.5 rounded-full transition-all" style="width: {{ item.procent }}%; background-color: {{ item.materie.culoare }};"></div>
+                    </div>
+                    <div class="text-[10px] text-gray-500 mt-0.5">{{ item.nr_note }} note</div>
+                </div>
+                {% empty %}
+                <p class="text-xs text-gray-500">Nu există materii configurate. Adaugă-le din Setări.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- DRAWER / MODAL DETALII ZI DIN CALENDAR -->
+<div id="dayDetailModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-bgCard border border-borderSubtle rounded-xl w-full max-w-lg p-5 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-borderSubtle pb-3 mb-4">
+            <div>
+                <h3 class="text-base font-bold text-white">Detalii zi: <span id="modalZiTitlu" class="text-blue-400"></span></h3>
+                <p class="text-xs text-gray-400">Rezumat complet pentru {{ elev_curent.prenume }}</p>
+            </div>
+            <button onclick="inchideDetaliiZi()" class="text-gray-400 hover:text-white text-lg">✕</button>
+        </div>
+
+        <div id="modalZiContinut" class="space-y-4 max-h-[60vh] overflow-y-auto text-sm">
+            <p class="text-gray-400 text-xs">Se încarcă...</p>
+        </div>
+
+        <div class="mt-5 pt-3 border-t border-borderSubtle flex justify-end gap-2">
+            <button id="btnAddNotaZi" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium px-3 py-2 rounded-lg">+ Adaugă Notă în această zi</button>
+            <button id="btnAddAbsZi" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium px-3 py-2 rounded-lg">+ Adaugă Absență</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Grafic Chart.js
+    const ctx = document.getElementById('noteChart');
+    const labels = {{ grafic_labels|safe }};
+    const values = {{ grafic_values|safe }};
+
+    if (ctx) {
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels.length ? labels : ['Fără note'],
+                datasets: [{
+                    label: 'Notă',
+                    data: values.length ? values : [0],
+                    borderColor: '#ffffff',
+                    backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#3b82f6',
+                    pointRadius: 4,
+                    tension: 0.35,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { min: 1, max: 10, grid: { color: '#252a36' }, ticks: { color: '#9ca3af', stepSize: 2 } },
+                    x: { grid: { display: false }, ticks: { color: '#9ca3af', maxRotation: 0, autoSkip: true } }
+                }
+            }
+        });
+    }
+
+    // Fetch detalii zi din calendar
+    async function deschideDetaliiZi(dataIso) {
+        const modal = document.getElementById('dayDetailModal');
+        const continut = document.getElementById('modalZiContinut');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        continut.innerHTML = '<p class="text-xs text-gray-400">Se încarcă detaliile...</p>';
+
+        document.getElementById('btnAddNotaZi').onclick = () => { inchideDetaliiZi(); openQuickModal('nota', dataIso); };
+        document.getElementById('btnAddAbsZi').onclick = () => { inchideDetaliiZi(); openQuickModal('absenta', dataIso); };
+
+        const resp = await fetch(`/api/zi/${dataIso}/`);
+        const data = await resp.json();
+        document.getElementById('modalZiTitlu').textContent = data.data_afisare;
+
+        let html = '';
+        if (data.evenimente.length) {
+            html += `<div><div class="text-xs font-semibold text-amber-400 mb-1">Evenimente / Vacanțe</div>`;
+            data.evenimente.forEach(e => {
+                html += `<div class="bg-amber-500/10 border border-amber-500/30 rounded p-2 text-xs text-amber-200 mb-1"><strong>${e.titlu}</strong> (${e.tip})</div>`;
+            });
+            html += `</div>`;
+        }
+
+        html += `<div><div class="text-xs font-semibold text-emerald-400 mb-1">Note primite (${data.note.length})</div>`;
+        if (data.note.length) {
+            data.note.forEach(n => {
+                html += `<div class="bg-bgMain border border-borderSubtle rounded p-2.5 flex justify-between items-center mb-1">
+                    <div><div class="font-medium text-white text-xs">${n.materie}</div><div class="text-[11px] text-gray-400">${n.tip} ${n.observatii ? '• ' + n.observatii : ''}</div></div>
+                    <span class="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 font-bold text-sm">${n.valoare}</span>
+                </div>`;
+            });
+        } else {
+            html += `<p class="text-xs text-gray-500">Nicio notă în această zi.</p>`;
+        }
+        html += `</div>`;
+
+        html += `<div><div class="text-xs font-semibold text-rose-400 mb-1">Absențe (${data.absente.length})</div>`;
+        if (data.absente.length) {
+            data.absente.forEach(a => {
+                html += `<div class="bg-bgMain border border-borderSubtle rounded p-2.5 flex justify-between items-center mb-1">
+                    <div><div class="font-medium text-white text-xs">${a.materie}</div><div class="text-[11px] text-gray-400">${a.motiv || 'Fără observații'}</div></div>
+                    <span class="px-2 py-0.5 rounded text-xs ${a.este_motivata ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${a.status}</span>
+                </div>`;
+            });
+        } else {
+            html += `<p class="text-xs text-gray-500">Nicio absență.</p>`;
+        }
+        html += `</div>`;
+
+        if (data.orar.length) {
+            html += `<div><div class="text-xs font-semibold text-blue-400 mb-1">Orarul zilei</div><div class="space-y-1">`;
+            data.orar.forEach(o => {
+                html += `<div class="text-xs bg-bgMain px-2.5 py-1.5 rounded border border-borderSubtle flex justify-between">
+                    <span>${o.materie}</span><span class="text-gray-400">${o.interval} ${o.sala ? '('+o.sala+')' : ''}</span>
+                </div>`;
+            });
+            html += `</div></div>`;
+        }
+
+        continut.innerHTML = html;
+    }
+
+    function inchideDetaliiZi() {
+        const modal = document.getElementById('dayDetailModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+</script>
+{% endblock %}

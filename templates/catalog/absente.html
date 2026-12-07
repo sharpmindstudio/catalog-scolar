@@ -1,0 +1,80 @@
+﻿{% extends "catalog/base.html" %}
+{% block title %}Absențe • {{ elev_curent.prenume }}{% endblock %}
+{% block breadcrumb %}Absențe & Scutiri{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-8 space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+            <div class="bg-bgCard border border-borderSubtle rounded-xl p-4">
+                <div class="text-xs text-gray-400">Absențe Nemotivate</div>
+                <div class="text-2xl font-bold text-rose-400 mt-1">{{ nemotivate }} <span class="text-xs text-gray-500">/ prag {{ an_activ.prag_absente_purtare }}</span></div>
+            </div>
+            <div class="bg-bgCard border border-borderSubtle rounded-xl p-4">
+                <div class="text-xs text-gray-400">Absențe Motivate</div>
+                <div class="text-2xl font-bold text-emerald-400 mt-1">{{ motivate }}</div>
+            </div>
+        </div>
+
+        <div class="bg-bgCard border border-borderSubtle rounded-xl p-5">
+            <h2 class="text-lg font-bold text-white mb-4">Registru Absențe — {{ elev_curent.prenume }}</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-borderSubtle text-xs text-gray-400 uppercase">
+                            <th class="py-2.5 px-3">Data</th>
+                            <th class="py-2.5 px-3">Materie</th>
+                            <th class="py-2.5 px-3">Status</th>
+                            <th class="py-2.5 px-3">Motiv / Scutire</th>
+                            <th class="py-2.5 px-3 text-right">Acțiuni</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-borderSubtle text-sm">
+                        {% for a in absente %}
+                        <tr class="hover:bg-bgHover/50">
+                            <td class="py-3 px-3 text-xs text-gray-300">{{ a.data|date:"d.m.Y" }}</td>
+                            <td class="py-3 px-3 font-medium text-white">{{ a.materie.nume }}</td>
+                            <td class="py-3 px-3">
+                                <span class="px-2 py-0.5 rounded text-xs font-medium {% if a.status == 'motivata' %}bg-emerald-500/20 text-emerald-300{% else %}bg-rose-500/20 text-rose-300{% endif %}">
+                                    {{ a.get_status_display }}
+                                </span>
+                            </td>
+                            <td class="py-3 px-3 text-xs text-gray-400">
+                                {{ a.motiv|default:"-" }}
+                                {% if a.document_scutire %}
+                                    <a href="{{ a.document_scutire.url }}" target="_blank" class="text-blue-400 hover:underline block">📎 Vezi scutire</a>
+                                {% endif %}
+                            </td>
+                            <td class="py-3 px-3 text-right space-x-2">
+                                <form method="post" action="{% url 'motiveaza_absenta' a.id %}" class="inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="text-xs text-blue-400 hover:underline">
+                                        {% if a.status == 'nemotivata' %}Motivează{% else %}Anulează motivarea{% endif %}
+                                    </button>
+                                </form>
+                                <a href="{% url 'sterge_absenta' a.id %}" onclick="return confirm('Ștergi absența?')" class="text-xs text-rose-400 hover:underline">Șterge</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="py-8 text-center text-gray-500 text-xs">Nicio absență înregistrată!</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="lg:col-span-4 bg-bgCard border border-borderSubtle rounded-xl p-5 h-fit">
+        <h3 class="text-base font-bold text-white mb-4">+ Înregistrează Absență</h3>
+        <form method="post" enctype="multipart/form-data" class="space-y-3">
+            {% csrf_token %}
+            <div><label class="text-xs text-gray-400 block mb-1">Materie</label>{{ form.materie }}</div>
+            <div><label class="text-xs text-gray-400 block mb-1">Data</label>{{ form.data }}</div>
+            <div><label class="text-xs text-gray-400 block mb-1">Status</label>{{ form.status }}</div>
+            <div><label class="text-xs text-gray-400 block mb-1">Motiv / Observații</label>{{ form.motiv }}</div>
+            <div><label class="text-xs text-gray-400 block mb-1">Atașează scutire (poză/PDF)</label>{{ form.document_scutire }}</div>
+            <button type="submit" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-medium py-2 rounded-lg text-sm transition">Salvează Absența</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

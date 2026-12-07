@@ -1,0 +1,188 @@
+﻿{% extends "catalog/base.html" %}
+{% block title %}Setări & Customizare{% endblock %}
+{% block breadcrumb %}Setări Generale & Copii{% endblock %}
+
+{% block content %}
+<div class="space-y-8 max-w-6xl">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {% if elev_curent and edit_elev_form %}
+        <div class="bg-bgCard border border-borderSubtle rounded-xl p-5">
+            <div class="flex items-center gap-4 mb-4 pb-4 border-b border-borderSubtle">
+                {% if elev_curent.poza %}
+                    <img src="{{ elev_curent.poza.url }}" class="w-16 h-16 rounded-full object-cover border-2 border-blue-500">
+                {% else %}
+                    <div class="w-16 h-16 rounded-full flex items-center justify-center text-xl font-bold text-white" style="background-color: {{ elev_curent.culoare_accent }};">
+                        {{ elev_curent.initiale }}
+                    </div>
+                {% endif %}
+                <div>
+                    <h2 class="text-lg font-bold text-white">Editează Profil: {{ elev_curent.nume_complet }}</h2>
+                    <p class="text-xs text-gray-400">Încarcă poză de profil, modifică școala, clasa sau învățătorul/dirigintele</p>
+                </div>
+            </div>
+
+            <form method="post" action="{% url 'editeaza_copil' elev_curent.id %}" enctype="multipart/form-data" class="space-y-3">
+                {% csrf_token %}
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="text-xs text-gray-400 block mb-1">Prenume</label>{{ edit_elev_form.prenume }}</div>
+                    <div><label class="text-xs text-gray-400 block mb-1">Nume</label>{{ edit_elev_form.nume }}</div>
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">Poză copil (Avatar)</label>
+                    {{ edit_elev_form.poza }}
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="text-xs text-gray-400 block mb-1">Școala</label>{{ edit_elev_form.scoala }}</div>
+                    <div><label class="text-xs text-gray-400 block mb-1">Clasa</label>{{ edit_elev_form.clasa }}</div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="text-xs text-gray-400 block mb-1">Învățător / Diriginte</label>{{ edit_elev_form.diriginte }}</div>
+                    <div><label class="text-xs text-gray-400 block mb-1">Culoare profil</label>{{ edit_elev_form.culoare_accent }}</div>
+                </div>
+                <div class="flex items-center justify-between pt-2">
+                    <label class="text-xs text-gray-300 flex items-center gap-2">
+                        {{ edit_elev_form.este_implicit }} Copil implicit la deschidere
+                    </label>
+                    <div class="flex gap-2">
+                        {% if elevi|length > 1 %}
+                        <a href="{% url 'sterge_copil' elev_curent.id %}" onclick="return confirm('Sigur ștergi acest profil?')" class="bg-rose-600/20 text-rose-400 px-3 py-2 rounded-lg text-xs">Șterge profil</a>
+                        {% endif %}
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-2 rounded-lg text-xs">Salvează Modificările</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+
+        <div class="bg-bgCard border border-borderSubtle rounded-xl p-5">
+            <h2 class="text-lg font-bold text-white mb-1">+ Adaugă Alt Copil în Familie</h2>
+            <p class="text-xs text-gray-400 mb-4">Poți urmări situația școlară pentru mai mulți copii și îi poți schimba rapid din meniul stânga-jos.</p>
+            <form method="post" enctype="multipart/form-data" class="space-y-3">
+                {% csrf_token %}
+                <input type="hidden" name="actiune" value="adauga_copil">
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="text-xs text-gray-400 block mb-1">Prenume</label>{{ elev_form.prenume }}</div>
+                    <div><label class="text-xs text-gray-400 block mb-1">Nume</label>{{ elev_form.nume }}</div>
+                </div>
+                <div><label class="text-xs text-gray-400 block mb-1">Poză copil</label>{{ elev_form.poza }}</div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="text-xs text-gray-400 block mb-1">Școala</label>{{ elev_form.scoala }}</div>
+                    <div><label class="text-xs text-gray-400 block mb-1">Clasa</label>{{ elev_form.clasa }}</div>
+                </div>
+                <div><label class="text-xs text-gray-400 block mb-1">Învățător / Diriginte</label>{{ elev_form.diriginte }}</div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2 rounded-lg text-xs">Creează Profil Copil</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="bg-bgCard border border-borderSubtle rounded-xl p-5">
+        <h2 class="text-lg font-bold text-white mb-4">📚 Materii & Sistem de Notare ({{ elev_curent.prenume }})</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 space-y-2">
+                {% for m in materii %}
+                <div class="bg-bgMain border border-borderSubtle rounded-lg p-3 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <span class="w-3 h-3 rounded-full" style="background-color: {{ m.culoare }};"></span>
+                        <div>
+                            <div class="text-sm font-medium text-white">{{ m.nume }} <span class="text-xs text-gray-500">({{ m.prescurtare }})</span></div>
+                            <div class="text-xs text-gray-400">{{ m.get_sistem_notare_display }} {% if m.profesor %}• Prof. {{ m.profesor }}{% endif %}</div>
+                        </div>
+                    </div>
+                    <a href="{% url 'sterge_materie' m.id %}" onclick="return confirm('Ștergi materia și notele ei?')" class="text-xs text-rose-400 hover:underline">Șterge</a>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="lg:col-span-5 bg-bgMain border border-borderSubtle rounded-lg p-4 h-fit">
+                <h3 class="text-sm font-bold text-white mb-3">+ Adaugă Materie Nouă</h3>
+                <form method="post" class="space-y-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="actiune" value="adauga_materie">
+                    <div><label class="text-xs text-gray-400 block mb-1">Denumire materie</label>{{ materie_form.nume }}</div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label class="text-xs text-gray-400 block mb-1">Prescurtare (Calendar)</label>{{ materie_form.prescurtare }}</div>
+                        <div><label class="text-xs text-gray-400 block mb-1">Tip notare</label>{{ materie_form.sistem_notare }}</div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label class="text-xs text-gray-400 block mb-1">Profesor</label>{{ materie_form.profesor }}</div>
+                        <div><label class="text-xs text-gray-400 block mb-1">Culoare</label>{{ materie_form.culoare }}</div>
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 rounded-lg text-xs">Adaugă Materia</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-bgCard border border-borderSubtle rounded-xl p-5 space-y-5">
+            <div>
+                <h2 class="text-lg font-bold text-white mb-3">🗓️ Structură An Școlar & Module</h2>
+                <form method="post" class="space-y-3 bg-bgMain p-3 rounded-lg border border-borderSubtle">
+                    {% csrf_token %}
+                    <input type="hidden" name="actiune" value="editeaza_an">
+                    <div class="grid grid-cols-3 gap-2">
+                        <div><label class="text-[11px] text-gray-400">An școlar</label>{{ an_form.nume }}</div>
+                        <div><label class="text-[11px] text-gray-400">Start</label>{{ an_form.data_start }}</div>
+                        <div><label class="text-[11px] text-gray-400">Sfârșit</label>{{ an_form.data_sfarsit }}</div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 items-center">
+                        <div><label class="text-[11px] text-gray-400">Prag absențe purtare</label>{{ an_form.prag_absente_purtare }}</div>
+                        <label class="text-xs text-gray-300 flex items-center gap-2 pt-4">{{ an_form.rotunjire_medie }} Rotunjire medii</label>
+                    </div>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-1.5 rounded-lg">Salvează Regulile Anului</button>
+                </form>
+            </div>
+
+            <div>
+                <h3 class="text-sm font-semibold text-white mb-2">Modulele Anului</h3>
+                <div class="space-y-1.5 mb-3">
+                    {% for mod in module %}
+                    <div class="bg-bgMain border border-borderSubtle px-3 py-2 rounded flex justify-between text-xs">
+                        <span class="font-medium text-white">{{ mod.nume }}</span>
+                        <span class="text-gray-400">{{ mod.data_start|date:"d.m.Y" }} – {{ mod.data_sfarsit|date:"d.m.Y" }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                <form method="post" class="grid grid-cols-4 gap-2 items-end">
+                    {% csrf_token %}
+                    <input type="hidden" name="actiune" value="adauga_modul">
+                    <div><label class="text-[10px] text-gray-400">Nr.</label>{{ modul_form.numar }}</div>
+                    <div><label class="text-[10px] text-gray-400">Nume</label>{{ modul_form.nume }}</div>
+                    <div><label class="text-[10px] text-gray-400">Start</label>{{ modul_form.data_start }}</div>
+                    <div><label class="text-[10px] text-gray-400">Sfârșit</label>{{ modul_form.data_sfarsit }}</div>
+                    <button type="submit" class="col-span-4 bg-bgHover border border-borderSubtle text-white text-xs py-1.5 rounded-lg mt-1">+ Adaugă / Actualizează Modul</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="bg-bgCard border border-borderSubtle rounded-xl p-5">
+            <h2 class="text-lg font-bold text-white mb-3">🏖️ Vacanțe, Zile Libere & Evaluări</h2>
+            <form method="post" class="space-y-2.5 bg-bgMain p-3 rounded-lg border border-borderSubtle mb-4">
+                {% csrf_token %}
+                <input type="hidden" name="actiune" value="adauga_eveniment">
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="text-[11px] text-gray-400">Titlu (ex: Vacanța de schi)</label>{{ eveniment_form.titlu }}</div>
+                    <div><label class="text-[11px] text-gray-400">Tip</label>{{ eveniment_form.tip }}</div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="text-[11px] text-gray-400">De la</label>{{ eveniment_form.data_start }}</div>
+                    <div><label class="text-[11px] text-gray-400">Până la</label>{{ eveniment_form.data_sfarsit }}</div>
+                </div>
+                <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-medium py-2 rounded-lg">+ Adaugă în Calendar</button>
+            </form>
+
+            <div class="space-y-1.5 max-h-72 overflow-y-auto">
+                {% for ev in evenimente %}
+                <div class="bg-bgMain border border-borderSubtle px-3 py-2 rounded flex items-center justify-between text-xs">
+                    <div>
+                        <div class="font-medium text-white">{{ ev.titlu }}</div>
+                        <div class="text-[11px] text-gray-400">{{ ev.get_tip_display }} • {{ ev.data_start|date:"d.m.Y" }}{% if ev.data_sfarsit != ev.data_start %} – {{ ev.data_sfarsit|date:"d.m.Y" }}{% endif %}</div>
+                    </div>
+                    <a href="{% url 'sterge_eveniment' ev.id %}" class="text-rose-400 hover:underline">Șterge</a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,446 @@
+﻿import calendar
+from datetime import date, datetime, timedelta
+from decimal import Decimal, ROUND_HALF_UP
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+from django.http import JsonResponse
+from django.utils import timezone
+from django.db.models import Q
+
+from .models import Elev, AnScolar, Modul, EvenimentCalendar, Materie, Orar, Nota, Absenta
+from .forms import (
+    ElevForm, NotaForm, AbsentaForm, MaterieForm,
+    OrarForm, EvenimentCalendarForm, ModulForm, AnScolarForm
+)
+
+
+def _get_context_base(request):
+    elev_id = request.session.get('elev_selectat_id')
+    elev = Elev.objects.filter(id=elev_id).first() if elev_id else None
+    if not elev:
+        elev = Elev.objects.filter(este_implicit=True).first() or Elev.objects.first()
+    an = AnScolar.objects.filter(este_activ=True).first() or AnScolar.objects.first()
+    return elev, an
+
+
+def schimba_elev(request, elev_id):
+    elev = get_object_or_404(Elev, id=elev_id)
+    request.session['elev_selectat_id'] = elev.id
+    return redirect(request.META.get('HTTP_REFERER', 'dashboard'))
+
+
+def dashboard(request):
+    elev, an = _get_context_base(request)
+    if not elev or not an:
+        return redirect('setari')
+
+    azi = timezone.localdate()
+    try:
+        luna = int(request.GET.get('luna', azi.month))
+        anul = int(request.GET.get('an', azi.year))
+        if not (1 <= luna <= 12):
+            luna = azi.month
+    except ValueError:
+        luna, anul = azi.month, azi.year
+
+    # Calcul luna anterioara / urmatoare
+    primul_zi_luna = date(anul, luna, 1)
+    luna_ant = (primul_zi_luna - timedelta(days=1)).replace(day=1)
+    ultima_zi_num = calendar.monthrange(anul, luna)[1]
+    ultima_zi_luna = date(anul, luna, ultima_zi_num)
+    luna_urm = (ultima_zi_luna + timedelta(days=1)).replace(day=1)
+
+    # Note, absente si evenimente din luna selectata
+    note_luna = Nota.objects.filter(
+        elev=elev, materie__an_scolar=an,
+        data__range=(primul_zi_luna, ultima_zi_luna)
+    ).select_related('materie')
+
+    absente_luna = Absenta.objects.filter(
+        elev=elev, materie__an_scolar=an,
+        data__range=(primul_zi_luna, ultima_zi_luna)
+    ).select_related('materie')
+
+    evenimente_luna = EvenimentCalendar.objects.filter(
+        an_scolar=an,
+        data_start__lte=ultima_zi_luna,
+        data_sfarsit__gte=primul_zi_luna
+    ).filter(Q(elev__isnull=True) | Q(elev=elev))
+
+    # Construim grila calendarului (Luni = 0 ... Duminica = 6)
+    cal = calendar.Calendar(firstweekday=0)
+    saptamani_calendar = []
+    for sapt in cal.monthdatescalendar(anul, luna):
+        rand = []
+        for d in sapt:
+            in_luna = (d.month == luna)
+            note_zi = [n for n in note_luna if n.data == d]
+            abs_zi = [a for a in absente_luna if a.data == d]
+            ev_zi = [e for e in evenimente_luna if e.data_start <= d <= (e.data_sfarsit or e.data_start)]
+            este_liber = any(e.blocheaza_orele for e in ev_zi)
+            rand.append({
+                'data': d,
+                'in_luna': in_luna,
+                'este_azi': (d == azi),
+                'note': note_zi,
+                'absente': abs_zi,
+                'evenimente': ev_zi,
+                'este_liber': este_liber,
+            })
+        saptamani_calendar.append(rand)
+
+    # Medii pe materii & Media generala
+    materii = Materie.objects.filter(elev=elev, an_scolar=an, activa=True).prefetch_related('note')
+    situatie_materii = []
+    suma_medii = Decimal('0.00')
+    nr_medii_numerice = 0
+
+    for mat in materii:
+        medie = mat.calculeaza_medie()
+        procent = 0
+        if isinstance(medie, Decimal):
+            procent = int(medie * 10)
+            if an.rotunjire_medie:
+                medie_rot = medie.quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+                suma_medii += medie_rot
+            else:
+                suma_medii += medie
+            nr_medii_numerice += 1
+        elif medie in ('FB', 'B', 'S', 'I'):
+            procent = {'FB': 100, 'B': 75, 'S': 50, 'I': 25}[medie]
+
+        situatie_materii.append({
+            'materie': mat,
+            'medie': medie,
+            'nr_note': mat.note.count(),
+            'procent': procent,
+        })
+
+    media_generala = None
+    if nr_medii_numerice > 0:
+        media_generala = (suma_medii / Decimal(nr_medii_numerice)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    # Statistici generale
+    toate_notele = Nota.objects.filter(elev=elev, materie__an_scolar=an).select_related('materie')
+    toate_absentele = Absenta.objects.filter(elev=elev, materie__an_scolar=an)
+    abs_nemotivate = toate_absentele.filter(status='nemotivata').count()
+    abs_motivate = toate_absentele.filter(status='motivata').count()
+
+    modul_curent = Modul.objects.filter(an_scolar=an, data_start__lte=azi, data_sfarsit__gte=azi).first()
+    zile_ramase_modul = (modul_curent.data_sfarsit - azi).days if modul_curent else None
+
+    # Date grafic evolutie note (ultimele 12 note numerice cronologic)
+    note_grafic = list(
+        toate_notele.filter(valoare_numerica__isnull=False).order_by('data', 'creat_la')[:15]
+    )
+    grafic_labels = [f"{n.data.strftime('%d.%m')} ({n.materie.prescurtare})" for n in note_grafic]
+    grafic_values = [n.valoare_numerica for n in note_grafic]
+
+    # Orarul de azi
+    zi_sapt = azi.isoweekday()
+    orar_azi = Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=zi_sapt).select_related('materie') if zi_sapt <= 5 else []
+
+    luni_ro = [
+        '', 'Ianuarie', 'Februarie', 'Martie', 'Aprilie', 'Mai', 'Iunie',
+        'Iulie', 'August', 'Septembrie', 'Octombrie', 'Noiembrie', 'Decembrie'
+    ]
+
+    context = {
+        'luna_nume': luni_ro[luna],
+        'luna_num': luna,
+        'anul_num': anul,
+        'luna_ant': luna_ant,
+        'luna_urm': luna_urm,
+        'saptamani_calendar': saptamani_calendar,
+        'situatie_materii': situatie_materii,
+        'media_generala': media_generala,
+        'total_note': toate_notele.count(),
+        'abs_nemotivate': abs_nemotivate,
+        'abs_motivate': abs_motivate,
+        'modul_curent': modul_curent,
+        'zile_ramase_modul': zile_ramase_modul,
+        'grafic_labels': grafic_labels,
+        'grafic_values': grafic_values,
+        'orar_azi': orar_azi,
+        'nota_form': NotaForm(elev=elev, an_scolar=an, initial={'data': azi}),
+        'absenta_form': AbsentaForm(elev=elev, an_scolar=an, initial={'data': azi}),
+    }
+    return render(request, 'catalog/dashboard.html', context)
+
+
+def detalii_zi_api(request, data_str):
+    elev, an = _get_context_base(request)
+    try:
+        d = datetime.strptime(data_str, '%Y-%m-%d').date()
+    except ValueError:
+        return JsonResponse({'error': 'Dată invalidă'}, status=400)
+
+    note = Nota.objects.filter(elev=elev, data=d).select_related('materie')
+    absente = Absenta.objects.filter(elev=elev, data=d).select_related('materie')
+    evenimente = EvenimentCalendar.objects.filter(
+        an_scolar=an, data_start__lte=d, data_sfarsit__gte=d
+    ).filter(Q(elev__isnull=True) | Q(elev=elev))
+
+    zi_sapt = d.isoweekday()
+    ore = Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=zi_sapt).select_related('materie') if zi_sapt <= 5 else []
+
+    return JsonResponse({
+        'data_afisare': d.strftime('%d.%m.%Y'),
+        'data_iso': d.isoformat(),
+        'note': [
+            {
+                'id': n.id,
+                'materie': n.materie.nume,
+                'culoare': n.materie.culoare,
+                'valoare': n.afisare,
+                'tip': n.get_tip_display(),
+                'observatii': n.observatii,
+            } for n in note
+        ],
+        'absente': [
+            {
+                'id': a.id,
+                'materie': a.materie.nume,
+                'status': a.get_status_display(),
+                'este_motivata': a.status == 'motivata',
+                'motiv': a.motiv,
+            } for a in absente
+        ],
+        'evenimente': [
+            {
+                'titlu': e.titlu,
+                'tip': e.get_tip_display(),
+                'blocheaza': e.blocheaza_orele,
+            } for e in evenimente
+        ],
+        'orar': [
+            {
+                'interval': f"{o.ora_start.strftime('%H:%M')} - {o.ora_sfarsit.strftime('%H:%M')}",
+                'materie': o.materie.nume,
+                'sala': o.sala,
+            } for o in ore
+        ]
+    })
+
+
+def lista_note(request):
+    elev, an = _get_context_base(request)
+    if not elev or not an:
+        return redirect('setari')
+
+    if request.method == 'POST':
+        form = NotaForm(request.POST, elev=elev, an_scolar=an)
+        if form.is_valid():
+            nota = form.save(commit=False)
+            nota.elev = elev
+            # Verificam daca data pica intr-o vacanta / zi libera
+            ev_liber = EvenimentCalendar.objects.filter(
+                an_scolar=an, data_start__lte=nota.data, data_sfarsit__gte=nota.data,
+                tip__in=('vacanta', 'sarbatoare')
+            ).first()
+            nota.save()
+            if ev_liber:
+                messages.warning(request, f"Notă adăugată, atenție: data aleasă este în perioada „{ev_liber.titlu}”.")
+            else:
+                messages.success(request, f"Notă salvată la {nota.materie.nume}!")
+            return redirect(request.POST.get('next') or 'lista_note')
+    else:
+        form = NotaForm(elev=elev, an_scolar=an, initial={'data': timezone.localdate()})
+
+    materie_filtru = request.GET.get('materie')
+    note = Nota.objects.filter(elev=elev, materie__an_scolar=an).select_related('materie')
+    if materie_filtru:
+        note = note.filter(materie_id=materie_filtru)
+
+    materii = Materie.objects.filter(elev=elev, an_scolar=an, activa=True)
+    return render(request, 'catalog/note.html', {
+        'note': note,
+        'materii': materii,
+        'materie_filtru': int(materie_filtru) if materie_filtru and materie_filtru.isdigit() else None,
+        'form': form,
+    })
+
+
+def sterge_nota(request, nota_id):
+    nota = get_object_or_404(Nota, id=nota_id)
+    nota.delete()
+    messages.info(request, "Nota a fost ștearsă.")
+    return redirect(request.META.get('HTTP_REFERER', 'lista_note'))
+
+
+def lista_absente(request):
+    elev, an = _get_context_base(request)
+    if not elev or not an:
+        return redirect('setari')
+
+    if request.method == 'POST':
+        form = AbsentaForm(request.POST, request.FILES, elev=elev, an_scolar=an)
+        if form.is_valid():
+            absenta = form.save(commit=False)
+            absenta.elev = elev
+            absenta.save()
+            messages.success(request, f"Absență înregistrată la {absenta.materie.nume}.")
+            return redirect(request.POST.get('next') or 'lista_absente')
+    else:
+        form = AbsentaForm(elev=elev, an_scolar=an, initial={'data': timezone.localdate()})
+
+    absente = Absenta.objects.filter(elev=elev, materie__an_scolar=an).select_related('materie')
+    nemotivate = absente.filter(status='nemotivata').count()
+    motivate = absente.filter(status='motivata').count()
+
+    return render(request, 'catalog/absente.html', {
+        'absente': absente,
+        'nemotivate': nemotivate,
+        'motivate': motivate,
+        'form': form,
+    })
+
+
+def motiveaza_absenta(request, absenta_id):
+    absenta = get_object_or_404(Absenta, id=absenta_id)
+    absenta.status = 'motivata' if absenta.status == 'nemotivata' else 'nemotivata'
+    if request.POST.get('motiv'):
+        absenta.motiv = request.POST.get('motiv')
+    absenta.save()
+    messages.success(request, f"Status absență actualizat: {absenta.get_status_display()}.")
+    return redirect(request.META.get('HTTP_REFERER', 'lista_absente'))
+
+
+def sterge_absenta(request, absenta_id):
+    absenta = get_object_or_404(Absenta, id=absenta_id)
+    absenta.delete()
+    messages.info(request, "Absența a fost ștearsă.")
+    return redirect(request.META.get('HTTP_REFERER', 'lista_absente'))
+
+
+def orar_view(request):
+    elev, an = _get_context_base(request)
+    if not elev or not an:
+        return redirect('setari')
+
+    if request.method == 'POST':
+        form = OrarForm(request.POST, elev=elev, an_scolar=an)
+        if form.is_valid():
+            ora = form.save(commit=False)
+            ora.elev = elev
+            ora.an_scolar = an
+            ora.save()
+            messages.success(request, "Ora a fost adăugată în orar.")
+            return redirect('orar')
+    else:
+        form = OrarForm(elev=elev, an_scolar=an)
+
+    zile = [
+        (1, 'Luni', Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=1).select_related('materie')),
+        (2, 'Marți', Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=2).select_related('materie')),
+        (3, 'Miercuri', Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=3).select_related('materie')),
+        (4, 'Joi', Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=4).select_related('materie')),
+        (5, 'Vineri', Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=5).select_related('materie')),
+    ]
+    return render(request, 'catalog/orar.html', {'zile': zile, 'form': form})
+
+
+def sterge_ora(request, ora_id):
+    ora = get_object_or_404(Orar, id=ora_id)
+    ora.delete()
+    messages.info(request, "Ora a fost eliminată din orar.")
+    return redirect('orar')
+
+
+def setari_view(request):
+    elev, an = _get_context_base(request)
+
+    if request.method == 'POST':
+        actiune = request.POST.get('actiune')
+
+        if actiune == 'adauga_copil':
+            f = ElevForm(request.POST, request.FILES)
+            if f.is_valid():
+                nou_elev = f.save()
+                request.session['elev_selectat_id'] = nou_elev.id
+                messages.success(request, f"Profilul pentru {nou_elev.prenume} a fost creat!")
+                return redirect('setari')
+
+        elif actiune == 'adauga_materie' and elev and an:
+            f = MaterieForm(request.POST)
+            if f.is_valid():
+                mat = f.save(commit=False)
+                mat.elev = elev
+                mat.an_scolar = an
+                mat.save()
+                messages.success(request, f"Materia {mat.nume} a fost adăugată.")
+                return redirect('setari')
+
+        elif actiune == 'adauga_eveniment' and an:
+            f = EvenimentCalendarForm(request.POST)
+            if f.is_valid():
+                ev = f.save(commit=False)
+                ev.an_scolar = an
+                ev.save()
+                messages.success(request, f"Evenimentul „{ev.titlu}” a fost adăugat în calendar.")
+                return redirect('setari')
+
+        elif actiune == 'adauga_modul' and an:
+            f = ModulForm(request.POST)
+            if f.is_valid():
+                m = f.save(commit=False)
+                m.an_scolar = an
+                m.save()
+                messages.success(request, f"{m.nume} a fost salvat.")
+                return redirect('setari')
+
+        elif actiune == 'editeaza_an' and an:
+            f = AnScolarForm(request.POST, instance=an)
+            if f.is_valid():
+                f.save()
+                messages.success(request, "Setările anului școlar au fost actualizate.")
+                return redirect('setari')
+
+    context = {
+        'elevi': Elev.objects.all(),
+        'elev_form': ElevForm(),
+        'edit_elev_form': ElevForm(instance=elev) if elev else None,
+        'materii': Materie.objects.filter(elev=elev, an_scolar=an) if (elev and an) else [],
+        'materie_form': MaterieForm(),
+        'evenimente': EvenimentCalendar.objects.filter(an_scolar=an) if an else [],
+        'eveniment_form': EvenimentCalendarForm(),
+        'module': Modul.objects.filter(an_scolar=an) if an else [],
+        'modul_form': ModulForm(),
+        'an_form': AnScolarForm(instance=an) if an else AnScolarForm(),
+    }
+    return render(request, 'catalog/setari.html', context)
+
+
+def editeaza_copil(request, elev_id):
+    elev = get_object_or_404(Elev, id=elev_id)
+    if request.method == 'POST':
+        form = ElevForm(request.POST, request.FILES, instance=elev)
+        if form.is_valid():
+            form.save()
+            request.session['elev_selectat_id'] = elev.id
+            messages.success(request, f"Datele pentru {elev.prenume} au fost actualizate!")
+    return redirect('setari')
+
+
+def sterge_copil(request, elev_id):
+    elev = get_object_or_404(Elev, id=elev_id)
+    if Elev.objects.count() <= 1:
+        messages.error(request, "Trebuie să existe cel puțin un profil de copil în aplicație.")
+    else:
+        elev.delete()
+        messages.info(request, "Profilul a fost șters.")
+    return redirect('setari')
+
+
+def sterge_materie(request, materie_id):
+    mat = get_object_or_404(Materie, id=materie_id)
+    mat.delete()
+    messages.info(request, "Materia a fost ștearsă.")
+    return redirect('setari')
+
+
+def sterge_eveniment(request, ev_id):
+    ev = get_object_or_404(EvenimentCalendar, id=ev_id)
+    ev.delete()
+    messages.info(request, "Evenimentul / vacanța a fost ștearsă.")
+    return redirect('setari')

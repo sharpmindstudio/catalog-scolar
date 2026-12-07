@@ -1,0 +1,81 @@
+﻿{% extends "catalog/base.html" %}
+{% block title %}Catalog Note • {{ elev_curent.prenume }}{% endblock %}
+{% block breadcrumb %}Catalog Note{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-8 bg-bgCard border border-borderSubtle rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-lg font-bold text-white">Note — {{ elev_curent.prenume }}</h2>
+            <form method="get" class="flex items-center gap-2">
+                <select name="materie" onchange="this.form.submit()" class="text-xs py-1.5">
+                    <option value="">Toate materiile</option>
+                    {% for m in materii %}
+                    <option value="{{ m.id }}" {% if materie_filtru == m.id %}selected{% endif %}>{{ m.nume }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-borderSubtle text-xs text-gray-400 uppercase">
+                        <th class="py-2.5 px-3">Data</th>
+                        <th class="py-2.5 px-3">Materie</th>
+                        <th class="py-2.5 px-3">Notă / Calif.</th>
+                        <th class="py-2.5 px-3">Tip & Observații</th>
+                        <th class="py-2.5 px-3 text-right">Acțiuni</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-borderSubtle text-sm">
+                    {% for n in note %}
+                    <tr class="hover:bg-bgHover/50 transition">
+                        <td class="py-3 px-3 text-xs text-gray-300 whitespace-nowrap">{{ n.data|date:"d.m.Y" }}</td>
+                        <td class="py-3 px-3 font-medium text-white">
+                            <span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background-color: {{ n.materie.culoare }};"></span>
+                            {{ n.materie.nume }}
+                        </td>
+                        <td class="py-3 px-3">
+                            <span class="px-2.5 py-1 rounded-md font-bold text-xs
+                                {% if n.culoare_badge == 'emerald' %}bg-emerald-500/20 text-emerald-300
+                                {% elif n.culoare_badge == 'amber' %}bg-amber-500/20 text-amber-300
+                                {% else %}bg-rose-500/20 text-rose-300{% endif %}">
+                                {{ n.afisare }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-xs text-gray-400">
+                            <span class="text-gray-300">{{ n.get_tip_display }}</span>
+                            {% if n.observatii %}<div class="text-gray-500">{{ n.observatii }}</div>{% endif %}
+                        </td>
+                        <td class="py-3 px-3 text-right">
+                            <a href="{% url 'sterge_nota' n.id %}" onclick="return confirm('Ștergi această notă?')" class="text-xs text-rose-400 hover:underline">Șterge</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="py-8 text-center text-gray-500 text-xs">Nu există note înregistrate.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="lg:col-span-4 bg-bgCard border border-borderSubtle rounded-xl p-5 h-fit">
+        <h3 class="text-base font-bold text-white mb-4">+ Adaugă Notă Nouă</h3>
+        <form method="post" class="space-y-3">
+            {% csrf_token %}
+            <div><label class="text-xs text-gray-400 block mb-1">Materie</label>{{ form.materie }}</div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="text-xs text-gray-400 block mb-1">Notă (1–10)</label>{{ form.valoare_numerica }}</div>
+                <div><label class="text-xs text-gray-400 block mb-1">Calificativ</label>{{ form.calificativ }}</div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="text-xs text-gray-400 block mb-1">Data</label>{{ form.data }}</div>
+                <div><label class="text-xs text-gray-400 block mb-1">Tip evaluare</label>{{ form.tip }}</div>
+            </div>
+            <div><label class="text-xs text-gray-400 block mb-1">Observații</label>{{ form.observatii }}</div>
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 rounded-lg text-sm transition">Salvează Nota</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
