@@ -74,7 +74,7 @@ def dashboard(request):
             note_zi = [n for n in note_luna if n.data == d]
             abs_zi = [a for a in absente_luna if a.data == d]
             ev_zi = [e for e in evenimente_luna if e.data_start <= d <= (e.data_sfarsit or e.data_start)]
-            este_liber = any(e.blocheaza_ore for e in ev_zi)
+            este_liber = any(e.blocheaza_orele for e in ev_zi)
             rand.append({
                 'data': d,
                 'in_luna': in_luna,
