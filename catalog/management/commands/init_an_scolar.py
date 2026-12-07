@@ -7,6 +7,10 @@ class Command(BaseCommand):
     help = 'Inițializează un profil de copil, anul școlar 2026-2027, modulele, vacanțele și materiile standard.'
 
     def handle(self, *args, **options):
+        from catalog.models import Elev, AnScolar
+        if Elev.objects.exists() and AnScolar.objects.exists():
+            self.stdout.write('Datele initiale exista deja. Se sare peste initializare.')
+            return
         elev, _ = Elev.objects.get_or_create(
             prenume="Mara",
             nume="Exemplu",
@@ -77,3 +81,4 @@ class Command(BaseCommand):
             )
 
         self.stdout.write(self.style.SUCCESS("Inițializare completă! Datele de bază au fost create."))
+
