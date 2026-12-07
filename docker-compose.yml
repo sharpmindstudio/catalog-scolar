@@ -5,15 +5,16 @@
       dockerfile: Dockerfile
     image: catalog-scolar:latest
     container_name: catalog-scolar
+    pull_policy: build
     restart: unless-stopped
     ports:
       - "8000:8000"
     environment:
-      - SECRET_KEY=${SECRET_KEY:-schimba-cheia-secreta-in-stack-2026}
+      - SECRET_KEY=${SECRET_KEY:-catalog-familie-secret-key-2026-default-x9k2m}
       - DEBUG=${DEBUG:-False}
       - ALLOWED_HOSTS=${ALLOWED_HOSTS:-*}
-      - CSRF_TRUSTED_ORIGINS=${CSRF_TRUSTED_ORIGINS:-http://localhost:8000}
-      - TZ=Europe/Bucharest
+      - CSRF_TRUSTED_ORIGINS=${CSRF_TRUSTED_ORIGINS:-http://*,https://*}
+      - TZ=${TZ:-Europe/Bucharest}
     volumes:
       - catalog_data:/app/data
       - catalog_media:/app/media
