@@ -19,4 +19,7 @@ RUN python manage.py collectstatic --noinput
 
 EXPOSE 8000
 
+ENV CSRF_TRUSTED_ORIGINS="https://*.duckdns.org,http://localhost:8069"
+
 CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py init_an_scolar && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2"]
+
