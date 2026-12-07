@@ -13,7 +13,7 @@
       - SECRET_KEY=${SECRET_KEY:-catalog-familie-secret-key-2026-default-x9k2m}
       - DEBUG=${DEBUG:-False}
       - ALLOWED_HOSTS=${ALLOWED_HOSTS:-*}
-      - CSRF_TRUSTED_ORIGINS=${CSRF_TRUSTED_ORIGINS:-http://*,https://*}
+      - CSRF_TRUSTED_ORIGINS=${CSRF_TRUSTED_ORIGINS:-https://*.duckdns.org,http://*.duckdns.org,http://localhost:8069}
       - TZ=${TZ:-Europe/Bucharest}
     volumes:
       - catalog_data:/app/data
@@ -22,3 +22,4 @@
 volumes:
   catalog_data:
   catalog_media:
+
