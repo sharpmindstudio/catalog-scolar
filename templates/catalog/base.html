@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Catalog Școlar Familie{% endblock %}</title>
     <script>
-        // Aplică tema înainte de randare pentru a evita flash-ul vizual
         (function() {
             const savedTheme = localStorage.getItem('catalogTheme') || 'dark';
             if (savedTheme === 'light') {
@@ -73,7 +72,6 @@
             color: #1e293b !important;
         }
 
-        /* Efect glassmorphism translucid pe carduri, sidebar și topbar în modul White Translucent */
         html.light-glass .bg-bgCard,
         html.light-glass .bg-bgSidebar,
         html.light-glass header {
@@ -90,7 +88,6 @@
             -webkit-backdrop-filter: blur(10px);
         }
 
-        /* Adaptare automată a textelor și badge-urilor pentru fundal alb translucid */
         html.light-glass .text-white { color: #0f172a !important; }
         html.light-glass .text-gray-100 { color: #1e293b !important; }
         html.light-glass .text-gray-200 { color: #1e293b !important; }
@@ -98,7 +95,6 @@
         html.light-glass .text-gray-400 { color: #475569 !important; }
         html.light-glass .text-gray-500 { color: #64748b !important; }
 
-        /* Păstrează textul alb pe butoanele colorate și avatar-uri */
         html.light-glass .bg-blue-600,
         html.light-glass .bg-emerald-600,
         html.light-glass .bg-rose-600,
@@ -108,7 +104,6 @@
             color: #ffffff !important;
         }
 
-        /* Badge-uri mai contrastante pe alb translucid */
         html.light-glass .text-emerald-400,
         html.light-glass .text-emerald-300 { color: #059669 !important; }
         html.light-glass .text-rose-400,
@@ -119,7 +114,6 @@
         html.light-glass .text-blue-400,
         html.light-glass .text-blue-300 { color: #2563eb !important; }
 
-        /* Evidențiere ziua de azi în calendar pe tema albă */
         html.light-glass button.bg-white.text-gray-950 {
             background: rgba(37, 99, 235, 0.14) !important;
             border-color: #3b82f6 !important;
@@ -289,7 +283,6 @@
                 <span class="text-gray-100 font-medium truncate">{% block breadcrumb %}Dashboard{% endblock %}</span>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-                <!-- Buton Schimbare Temă (Dark / White Translucent) -->
                 <button type="button" onclick="toggleTheme()" id="themeToggleBtn" title="Schimbă tema (Dark / White Translucent)"
                     class="text-xs bg-bgCard hover:bg-bgHover border border-borderSubtle px-2.5 py-1.5 rounded-full text-gray-300 flex items-center gap-1.5 transition">
                     <span id="themeIcon">☀️</span>
@@ -420,6 +413,46 @@
     </div>
 
     <script>
+        const USER_DATE_FORMAT = "{{ flatpickr_format|default:'d.m.Y' }}";
+
+        function syncFlatpickrTheme() {
+            const link = document.getElementById('flatpickrThemeCss');
+            if (!link) return;
+            const isLight = document.documentElement.classList.contains('light-glass');
+            link.href = isLight
+                ? 'https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css'
+                : 'https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css';
+        }
+        syncFlatpickrTheme();
+        window.addEventListener('catalogThemeChanged', syncFlatpickrTheme);
+
+        function initDatePickers(root = document) {
+            if (typeof flatpickr === 'undefined') return;
+            root.querySelectorAll('input[type="date"]').forEach((el) => {
+                if (el._flatpickr) return;
+                flatpickr(el, {
+                    locale: 'ro',
+                    dateFormat: 'Y-m-d',
+                    altInput: true,
+                    altFormat: USER_DATE_FORMAT,
+                    allowInput: true,
+                    disableMobile: true,
+                });
+            });
+        }
+
+        function setPickerDate(elId, isoDate) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            if (el._flatpickr) {
+                el._flatpickr.setDate(isoDate, true);
+            } else {
+                el.value = isoDate;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => initDatePickers());
+
         function updateThemeButton() {
             const isLight = document.documentElement.classList.contains('light-glass');
             const icon = document.getElementById('themeIcon');
@@ -511,46 +544,6 @@
             }
         });
     </script>
-            const USER_DATE_FORMAT = "{{ flatpickr_format|default:'d.m.Y' }}";
-
-        function syncFlatpickrTheme() {
-            const link = document.getElementById('flatpickrThemeCss');
-            if (!link) return;
-            const isLight = document.documentElement.classList.contains('light-glass');
-            link.href = isLight
-                ? 'https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css'
-                : 'https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css';
-        }
-        syncFlatpickrTheme();
-        window.addEventListener('catalogThemeChanged', syncFlatpickrTheme);
-
-        function initDatePickers(root = document) {
-            if (typeof flatpickr === 'undefined') return;
-            root.querySelectorAll('input[type="date"]').forEach((el) => {
-                if (el._flatpickr) return;
-                flatpickr(el, {
-                    locale: 'ro',
-                    dateFormat: 'Y-m-d',
-                    altInput: true,
-                    altFormat: USER_DATE_FORMAT,
-                    allowInput: true,
-                    disableMobile: true,
-                });
-            });
-        }
-
-        function setPickerDate(elId, isoDate) {
-            const el = document.getElementById(elId);
-            if (!el) return;
-            if (el._flatpickr) {
-                el._flatpickr.setDate(isoDate, true);
-            } else {
-                el.value = isoDate;
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', () => initDatePickers());
     {% block extra_js %}{% endblock %}
 </body>
 </html>
-
