@@ -43,14 +43,12 @@ def dashboard(request):
     except ValueError:
         luna, anul = azi.month, azi.year
 
-    # Calcul luna anterioara / urmatoare
     primul_zi_luna = date(anul, luna, 1)
     luna_ant = (primul_zi_luna - timedelta(days=1)).replace(day=1)
     ultima_zi_num = calendar.monthrange(anul, luna)[1]
     ultima_zi_luna = date(anul, luna, ultima_zi_num)
     luna_urm = (ultima_zi_luna + timedelta(days=1)).replace(day=1)
 
-    # Note, absente si evenimente din luna selectata
     note_luna = Nota.objects.filter(
         elev=elev, materie__an_scolar=an,
         data__range=(primul_zi_luna, ultima_zi_luna)
@@ -67,7 +65,6 @@ def dashboard(request):
         data_sfarsit__gte=primul_zi_luna
     ).filter(Q(elev__isnull=True) | Q(elev=elev))
 
-    # Construim grila calendarului (Luni = 0 ... Duminica = 6)
     cal = calendar.Calendar(firstweekday=0)
     saptamani_calendar = []
     for sapt in cal.monthdatescalendar(anul, luna):
@@ -77,7 +74,7 @@ def dashboard(request):
             note_zi = [n for n in note_luna if n.data == d]
             abs_zi = [a for a in absente_luna if a.data == d]
             ev_zi = [e for e in evenimente_luna if e.data_start <= d <= (e.data_sfarsit or e.data_start)]
-            este_liber = any(e.blocheaza_orele for e in ev_zi)
+            este_liber = any(e.blocheaza_ore for e in ev_zi)
             rand.append({
                 'data': d,
                 'in_luna': in_luna,
@@ -89,7 +86,6 @@ def dashboard(request):
             })
         saptamani_calendar.append(rand)
 
-    # Medii pe materii & Media generala
     materii = Materie.objects.filter(elev=elev, an_scolar=an, activa=True).prefetch_related('note')
     situatie_materii = []
     suma_medii = Decimal('0.00')
@@ -120,7 +116,6 @@ def dashboard(request):
     if nr_medii_numerice > 0:
         media_generala = (suma_medii / Decimal(nr_medii_numerice)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
-    # Statistici generale
     toate_notele = Nota.objects.filter(elev=elev, materie__an_scolar=an).select_related('materie')
     toate_absentele = Absenta.objects.filter(elev=elev, materie__an_scolar=an)
     abs_nemotivate = toate_absentele.filter(status='nemotivata').count()
@@ -129,14 +124,12 @@ def dashboard(request):
     modul_curent = Modul.objects.filter(an_scolar=an, data_start__lte=azi, data_sfarsit__gte=azi).first()
     zile_ramase_modul = (modul_curent.data_sfarsit - azi).days if modul_curent else None
 
-    # Date grafic evolutie note (ultimele 12 note numerice cronologic)
     note_grafic = list(
         toate_notele.filter(valoare_numerica__isnull=False).order_by('data', 'creat_la')[:15]
     )
     grafic_labels = [f"{n.data.strftime('%d.%m')} ({n.materie.prescurtare})" for n in note_grafic]
     grafic_values = [n.valoare_numerica for n in note_grafic]
 
-    # Orarul de azi
     zi_sapt = azi.isoweekday()
     orar_azi = Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=zi_sapt).select_related('materie') if zi_sapt <= 5 else []
 
@@ -233,7 +226,6 @@ def lista_note(request):
         if form.is_valid():
             nota = form.save(commit=False)
             nota.elev = elev
-            # Verificam daca data pica intr-o vacanta / zi libera
             ev_liber = EvenimentCalendar.objects.filter(
                 an_scolar=an, data_start__lte=nota.data, data_sfarsit__gte=nota.data,
                 tip__in=('vacanta', 'sarbatoare')
@@ -259,6 +251,17 @@ def lista_note(request):
         'materie_filtru': int(materie_filtru) if materie_filtru and materie_filtru.isdigit() else None,
         'form': form,
     })
+
+
+def editeaza_nota(request, nota_id):
+    elev, an = _get_context_base(request)
+    nota = get_object_or_404(Nota, id=nota_id)
+    if request.method == 'POST':
+        form = NotaForm(request.POST, instance=nota, elev=elev, an_scolar=an)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Nota a fost actualizată!")
+    return redirect('lista_note')
 
 
 def sterge_nota(request, nota_id):
@@ -432,10 +435,47 @@ def sterge_copil(request, elev_id):
     return redirect('setari')
 
 
+def editeaza_materie(request, materie_id):
+    mat = get_object_or_404(Materie, id=materie_id)
+    if request.method == 'POST':
+        form = MaterieForm(request.POST, instance=mat)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"Materia „{mat.nume}” a fost actualizată!")
+    return redirect('setari')
+
+
 def sterge_materie(request, materie_id):
     mat = get_object_or_404(Materie, id=materie_id)
     mat.delete()
     messages.info(request, "Materia a fost ștearsă.")
+    return redirect('setari')
+
+
+def editeaza_modul(request, modul_id):
+    mod = get_object_or_404(Modul, id=modul_id)
+    if request.method == 'POST':
+        form = ModulForm(request.POST, instance=mod)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"{mod.nume} a fost actualizat!")
+    return redirect('setari')
+
+
+def sterge_modul(request, modul_id):
+    mod = get_object_or_404(Modul, id=modul_id)
+    mod.delete()
+    messages.info(request, "Modulul a fost șters.")
+    return redirect('setari')
+
+
+def editeaza_eveniment(request, ev_id):
+    ev = get_object_or_404(EvenimentCalendar, id=ev_id)
+    if request.method == 'POST':
+        form = EvenimentCalendarForm(request.POST, instance=ev)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"Evenimentul „{ev.titlu}” a fost actualizat!")
     return redirect('setari')
 
 
