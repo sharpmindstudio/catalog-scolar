@@ -1,4 +1,5 @@
 ﻿{% extends "catalog/base.html" %}
+{% load catalog_extras %}
 {% block title %}Catalog Note • {{ elev_curent.prenume }}{% endblock %}
 {% block breadcrumb %}Catalog Note{% endblock %}
 
@@ -31,7 +32,7 @@
                 <tbody class="divide-y divide-borderSubtle text-sm">
                     {% for n in note %}
                     <tr class="hover:bg-bgHover/50 transition">
-                        <td class="py-3 px-3 text-xs text-gray-300 whitespace-nowrap">{{ n.data|date:"d.m.Y" }}</td>
+                        <td class="py-3 px-3 text-xs text-gray-300 whitespace-nowrap">{{ n.data|fmt_data }}</td>
                         <td class="py-3 px-3 font-medium text-white">
                             <span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background-color: {{ n.materie.culoare }};"></span>
                             {{ n.materie.nume }}
@@ -142,7 +143,7 @@
         document.getElementById('editNotaMaterie').value = matId;
         document.getElementById('editNotaVal').value = val;
         document.getElementById('editNotaCal').value = cal;
-        document.getElementById('editNotaData').value = data;
+        setPickerDate('editNotaData', data);
         document.getElementById('editNotaTip').value = tip;
         document.getElementById('editNotaObs').value = obs;
         const m = document.getElementById('modalEditNota');
@@ -156,3 +157,5 @@
     }
 </script>
 {% endblock %}
+
+

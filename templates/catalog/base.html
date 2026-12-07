@@ -16,6 +16,10 @@
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css" id="flatpickrThemeCss">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ro.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -471,8 +475,8 @@
         function openQuickModal(tab = 'nota', dateIso = null) {
             const modal = document.getElementById('quickModal');
             const today = dateIso || new Date().toISOString().split('T')[0];
-            document.getElementById('quickNotaDate').value = today;
-            document.getElementById('quickAbsDate').value = today;
+            setPickerDate('quickNotaDate', today);
+            setPickerDate('quickAbsDate', today);
             switchQuickTab(tab);
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -507,6 +511,46 @@
             }
         });
     </script>
+            const USER_DATE_FORMAT = "{{ flatpickr_format|default:'d.m.Y' }}";
+
+        function syncFlatpickrTheme() {
+            const link = document.getElementById('flatpickrThemeCss');
+            if (!link) return;
+            const isLight = document.documentElement.classList.contains('light-glass');
+            link.href = isLight
+                ? 'https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css'
+                : 'https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css';
+        }
+        syncFlatpickrTheme();
+        window.addEventListener('catalogThemeChanged', syncFlatpickrTheme);
+
+        function initDatePickers(root = document) {
+            if (typeof flatpickr === 'undefined') return;
+            root.querySelectorAll('input[type="date"]').forEach((el) => {
+                if (el._flatpickr) return;
+                flatpickr(el, {
+                    locale: 'ro',
+                    dateFormat: 'Y-m-d',
+                    altInput: true,
+                    altFormat: USER_DATE_FORMAT,
+                    allowInput: true,
+                    disableMobile: true,
+                });
+            });
+        }
+
+        function setPickerDate(elId, isoDate) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            if (el._flatpickr) {
+                el._flatpickr.setDate(isoDate, true);
+            } else {
+                el.value = isoDate;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => initDatePickers());
     {% block extra_js %}{% endblock %}
 </body>
 </html>
+

@@ -9,6 +9,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.db.models import Q
 
+from .templatetags.catalog_extras import formateaza_data_ro
 from .models import (
     Elev, AnScolar, Modul, EvenimentCalendar,
     Materie, Orar, Nota, Absenta, SetariSecuritate
@@ -94,6 +95,10 @@ def salveaza_pin(request):
                 messages.error(request, "PIN-ul trebuie să conțină între 4 și 16 cifre sau litere (fără spații/simboluri).")
                 return redirect('setari')
             sec.pin_cod = cod_nou
+
+        fmt_nou = (request.POST.get('format_data') or '').strip()
+        if fmt_nou in ('d.m.Y', 'd/m/Y', 'Y-m-d', 'd M Y'):
+            sec.format_data = fmt_nou
 
         sec.pin_activ = activ
         sec.save()
@@ -263,7 +268,7 @@ def detalii_zi_api(request, data_str):
     ore = Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=zi_sapt).select_related('materie') if zi_sapt <= 5 else []
 
     return JsonResponse({
-        'data_afisare': d.strftime('%d.%m.%Y'),
+        'data_afisare': formateaza_data_ro(d),
         'data_iso': d.isoformat(),
         'note': [
             {
@@ -570,3 +575,4 @@ def sterge_eveniment(request, ev_id):
     ev.delete()
     messages.info(request, "Evenimentul / vacanța a fost ștearsă.")
     return redirect('setari')
+

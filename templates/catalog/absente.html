@@ -1,4 +1,5 @@
 ﻿{% extends "catalog/base.html" %}
+{% load catalog_extras %}
 {% block title %}Absențe • {{ elev_curent.prenume }}{% endblock %}
 {% block breadcrumb %}Absențe & Scutiri{% endblock %}
 
@@ -32,7 +33,7 @@
                     <tbody class="divide-y divide-borderSubtle text-sm">
                         {% for a in absente %}
                         <tr class="hover:bg-bgHover/50">
-                            <td class="py-3 px-3 text-xs text-gray-300">{{ a.data|date:"d.m.Y" }}</td>
+                            <td class="py-3 px-3 text-xs text-gray-300">{{ a.data|fmt_data }}</td>
                             <td class="py-3 px-3 font-medium text-white">{{ a.materie.nume }}</td>
                             <td class="py-3 px-3">
                                 <span class="px-2 py-0.5 rounded text-xs font-medium {% if a.status == 'motivata' %}bg-emerald-500/20 text-emerald-300{% else %}bg-rose-500/20 text-rose-300{% endif %}">
@@ -78,3 +79,4 @@
     </div>
 </div>
 {% endblock %}
+

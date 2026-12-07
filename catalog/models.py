@@ -287,6 +287,13 @@ class Absenta(models.Model):
 class SetariSecuritate(models.Model):
     pin_activ = models.BooleanField(default=False, verbose_name="Protecție PIN activă")
     pin_cod = models.CharField(max_length=16, default="1234", verbose_name="Cod PIN (4-16 caractere)")
+    FORMAT_CHOICES = [
+        ('d.m.Y', '07.12.2026 (ZZ.LL.AAAA)'),
+        ('d/m/Y', '07/12/2026 (ZZ/LL/AAAA)'),
+        ('Y-m-d', '2026-12-07 (AAAA-LL-ZZ)'),
+        ('d M Y', '07 dec. 2026 (ZZ lună AAAA)'),
+    ]
+    format_data = models.CharField(max_length=16, choices=FORMAT_CHOICES, default='d.m.Y', verbose_name='Format afișare dată')
 
     class Meta:
         verbose_name = "Setări Securitate"
@@ -296,3 +303,4 @@ class SetariSecuritate(models.Model):
     def get_solo(cls):
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
+
