@@ -55,7 +55,7 @@ class MaterieForm(forms.ModelForm):
 class OrarForm(forms.ModelForm):
     class Meta:
         model = Orar
-        fields = ['zi_saptamana', 'ora_start', 'ora_sfarsit', 'materie', 'sala']
+        fields = ['zi_saptamana', 'ora_start', 'ora_sfarsit', 'materie', 'sala', 'saptamana_tip']
         widgets = {
             'ora_start': forms.TimeInput(attrs={'type': 'time'}),
             'ora_sfarsit': forms.TimeInput(attrs={'type': 'time'}),
@@ -97,4 +97,6 @@ class AnScolarForm(forms.ModelForm):
             'data_start': forms.DateInput(attrs={'type': 'date'}),
             'data_sfarsit': forms.DateInput(attrs={'type': 'date'}),
         }
+
+
 

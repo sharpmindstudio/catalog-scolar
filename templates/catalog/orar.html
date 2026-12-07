@@ -3,14 +3,14 @@
 {% block breadcrumb %}Orar Săptămânal{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
+<div class="space-y-5">
     <!-- Bară Info Săptămână Curentă + Filtru Asimetric -->
     <div class="bg-bgCard border border-borderSubtle rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 text-xs">
             <span class="px-2.5 py-1 rounded-full bg-blue-600/20 border border-blue-500/30 text-blue-300 font-semibold">
                 📅 Acum: {{ sapt_curenta_label }}
             </span>
-            <span class="text-gray-400 hidden sm:inline">Poți defini ore valabile în toate săptămânile sau doar în săptămânile pare / impare.</span>
+            <span class="text-gray-400 hidden md:inline">Dublu-click pe orice oră pentru editare • Click pe spațiu liber pentru a adăuga.</span>
         </div>
         <div class="flex items-center gap-1.5 text-xs">
             <a href="?sapt=toate" class="px-3 py-1.5 rounded-lg border {% if filtru_sapt == 'toate' %}bg-blue-600 text-white border-blue-600{% else %}bg-bgMain border-borderSubtle text-gray-400 hover:text-white{% endif %}">Toate</a>
@@ -20,81 +20,237 @@
     </div>
 
     <!-- Formular Adăugare Oră -->
-    <div class="bg-bgCard border border-borderSubtle rounded-xl p-5">
-        <h2 class="text-base font-bold text-white mb-3">+ Adaugă Oră în Orar ({{ elev_curent.prenume }})</h2>
-        <form method="post" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+    <div class="bg-bgCard border border-borderSubtle rounded-xl p-4">
+        <h2 class="text-sm font-bold text-white mb-3">+ Adaugă Oră în Orar ({{ elev_curent.prenume }})</h2>
+        <form method="post" id="formAddOra" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
             {% csrf_token %}
-            <div class="md:col-span-2">
+            <div class="lg:col-span-2">
                 <label class="text-xs text-gray-400 block mb-1">Ziua</label>
                 {{ form.zi_saptamana }}
             </div>
-            <div class="md:col-span-3">
+            <div class="lg:col-span-3">
                 <label class="text-xs text-gray-400 block mb-1">Materie</label>
                 {{ form.materie }}
             </div>
-            <div class="md:col-span-2">
+            <div class="lg:col-span-2">
                 <label class="text-xs text-gray-400 block mb-1">Frecvență</label>
-                {{ form.saptamana_tip }}
+                <select name="saptamana_tip" id="addSaptTip">
+                    <option value="toate">Toate săptămânile</option>
+                    <option value="impara">Săpt. Impară (S1, S3...)</option>
+                    <option value="para">Săpt. Pară (S2, S4...)</option>
+                </select>
             </div>
-            <div class="md:col-span-2">
+            <div class="lg:col-span-2">
                 <label class="text-xs text-gray-400 block mb-1">Ora început</label>
                 {{ form.ora_start }}
             </div>
-            <div class="md:col-span-2">
+            <div class="lg:col-span-2">
                 <label class="text-xs text-gray-400 block mb-1">Ora sfârșit</label>
                 {{ form.ora_sfarsit }}
             </div>
-            <div class="md:col-span-1">
+            <div class="lg:col-span-1">
                 <label class="text-xs text-gray-400 block mb-1">Sală</label>
                 {{ form.sala }}
             </div>
-            <div class="md:col-span-12 flex justify-end pt-1">
-                <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-5 rounded-lg text-sm">Adaugă în Orar</button>
+            <div class="sm:col-span-2 lg:col-span-12 flex justify-end pt-1">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-5 rounded-lg text-xs transition">
+                    + Adaugă în Orar
+                </button>
             </div>
         </form>
     </div>
 
-    <!-- Grilă 5 Zile -->
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-        {% for zi_num, zi_nume, ore in zile %}
-        <div class="bg-bgCard border border-borderSubtle rounded-xl p-4">
-            <h3 class="text-sm font-bold text-white border-b border-borderSubtle pb-2 mb-3 flex items-center justify-between">
-                <span>{{ zi_nume }}</span>
-                <span class="text-xs font-normal text-gray-500">{{ ore|length }} ore</span>
-            </h3>
-            <div class="space-y-2.5">
-                {% for o in ore %}
-                <div class="bg-bgMain border border-borderSubtle rounded-lg p-2.5 relative group">
-                    <div class="flex items-center justify-between text-[11px] text-gray-400 mb-1">
-                        <span>{{ o.ora_start|time:"H:i" }} – {{ o.ora_sfarsit|time:"H:i" }}</span>
-                        <div class="flex items-center gap-1.5">
-                            {% if o.saptamana_tip == 'impara' %}
-                            <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-medium">Impară</span>
-                            {% elif o.saptamana_tip == 'para' %}
-                            <span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-medium">Pară</span>
-                            {% endif %}
-                            <a href="{% url 'sterge_ora' o.id %}" class="text-rose-400 opacity-70 hover:opacity-100">✕</a>
-                        </div>
+    <!-- CANVAS BOARD PROPORȚIONAL CU AXĂ ORARĂ PE STÂNGA -->
+    <div class="bg-bgCard border border-borderSubtle rounded-xl p-4 overflow-x-auto">
+        <div class="{% if max_zile == 7 %}min-w-[1050px]{% else %}min-w-[820px]{% endif %}">
+            <!-- Header Zile -->
+            <div class="flex border-b border-borderSubtle pb-2.5 mb-2">
+                <div class="w-16 shrink-0 text-[11px] font-semibold text-gray-500 text-right pr-3 pt-1">Ora</div>
+                <div class="flex-1 grid {% if max_zile == 7 %}grid-cols-7{% else %}grid-cols-5{% endif %} gap-2">
+                    {% for zi_num, zi_nume, blocuri in zile %}
+                    <div class="px-2.5 py-1.5 rounded-lg bg-bgMain border border-borderSubtle flex items-center justify-between">
+                        <span class="text-xs font-bold text-white">{{ zi_nume }}</span>
+                        <span class="text-[10px] text-gray-500">{{ blocuri|length }} ore</span>
                     </div>
-                    <div class="text-xs font-semibold text-white flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ o.materie.culoare }};"></span>
-                        <span>{{ o.materie.nume }}</span>
-                    </div>
-                    {% if o.sala or o.materie.profesor %}
-                    <div class="flex items-center justify-between mt-1.5 gap-2 text-[10px] text-gray-500">
-                        <span class="shrink-0">{% if o.sala %}📍 {{ o.sala }}{% endif %}</span>
-                        {% if o.materie.profesor %}
-                        <span class="truncate text-right" title="Prof. {{ o.materie.profesor }}">👤 {{ o.materie.profesor }}</span>
-                        {% endif %}
-                    </div>
-                    {% endif %}
+                    {% endfor %}
                 </div>
-                {% empty %}
-                <p class="text-xs text-gray-500 text-center py-6">Fără ore</p>
-                {% endfor %}
+            </div>
+
+            <!-- Corp Canvas Proporțional -->
+            <div class="flex relative select-none" style="height: {{ timeline_height }}px;">
+                <!-- Axa Ore pe Stânga -->
+                <div class="w-16 shrink-0 relative">
+                    {% for h in ore_axa %}
+                    <div class="absolute right-3 -translate-y-2 text-[11px] font-mono text-gray-400" style="top: {{ h.top_px }}px;">
+                        {{ h.ora }}
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Coloane Zile -->
+                <div class="flex-1 grid {% if max_zile == 7 %}grid-cols-7{% else %}grid-cols-5{% endif %} gap-2 relative">
+                    {% for h in ore_axa %}
+                    <div class="absolute inset-x-0 border-t border-dashed border-borderSubtle/70 pointer-events-none" style="top: {{ h.top_px }}px;"></div>
+                    {% endfor %}
+
+                    {% for zi_num, zi_nume, blocuri in zile %}
+                    <div onclick="preselecteazaSlot(event, {{ zi_num }}, {{ min_ora }}, {{ px_per_hour }})"
+                         title="Click pe spațiu liber pentru a adăuga o oră {{ zi_nume }}"
+                         class="relative rounded-lg bg-bgMain/45 border border-borderSubtle/60 h-full cursor-crosshair">
+
+                        {% for b in blocuri %}
+                        <div ondblclick="event.stopPropagation(); openEditOra(
+                                {{ b.obj.id }},
+                                {{ b.obj.zi_saptamana }},
+                                {{ b.obj.materie.id }},
+                                '{{ b.obj.saptamana_tip }}',
+                                '{{ b.obj.ora_start|time:'H:i' }}',
+                                '{{ b.obj.ora_sfarsit|time:'H:i' }}',
+                                '{{ b.obj.sala|escapejs }}'
+                             )"
+                             onclick="event.stopPropagation()"
+                             title="Dublu-click pentru a edita • {{ b.obj.materie.nume }} ({{ b.obj.ora_start|time:'H:i' }} – {{ b.obj.ora_sfarsit|time:'H:i' }})"
+                             class="absolute inset-x-1 rounded-lg bg-bgCard hover:bg-bgHover border border-borderSubtle shadow-sm px-2.5 py-1.5 flex flex-col justify-between overflow-hidden cursor-pointer transition group"
+                             style="top: {{ b.top_px }}px; height: {{ b.height_px }}px; border-left: 4px solid {{ b.obj.materie.culoare }};">
+
+                            <div class="flex items-center justify-between gap-1 text-[10px] text-gray-400 leading-none">
+                                <span class="font-mono font-medium">{{ b.obj.ora_start|time:"H:i" }}–{{ b.obj.ora_sfarsit|time:"H:i" }}</span>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    {% if b.obj.saptamana_tip == 'impara' %}
+                                    <span class="px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 font-semibold text-[9px]">Imp</span>
+                                    {% elif b.obj.saptamana_tip == 'para' %}
+                                    <span class="px-1 py-0.2 rounded bg-indigo-500/20 text-indigo-300 font-semibold text-[9px]">Par</span>
+                                    {% endif %}
+                                    <button type="button"
+                                        onclick="openEditOra({{ b.obj.id }}, {{ b.obj.zi_saptamana }}, {{ b.obj.materie.id }}, '{{ b.obj.saptamana_tip }}', '{{ b.obj.ora_start|time:'H:i' }}', '{{ b.obj.ora_sfarsit|time:'H:i' }}', '{{ b.obj.sala|escapejs }}')"
+                                        class="text-blue-400 opacity-0 group-hover:opacity-100 hover:underline px-0.5" title="Editează">✎</button>
+                                    <a href="{% url 'sterge_ora' b.obj.id %}" class="text-rose-400 opacity-0 group-hover:opacity-100 hover:underline px-0.5" title="Șterge">✕</a>
+                                </div>
+                            </div>
+
+                            <div class="text-xs font-semibold text-white truncate leading-tight my-0.5">
+                                {{ b.obj.materie.nume }}
+                            </div>
+
+                            {% if not b.compact %}
+                            <div class="flex items-center justify-between gap-1 text-[10px] text-gray-500 leading-none">
+                                <span class="truncate">{% if b.obj.sala %}📍 {{ b.obj.sala }}{% endif %}</span>
+                                {% if b.obj.materie.profesor %}
+                                <span class="truncate text-right" title="Prof. {{ b.obj.materie.profesor }}">👤 {{ b.obj.materie.profesor }}</span>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
             </div>
         </div>
-        {% endfor %}
     </div>
 </div>
+
+<!-- MODAL EDITARE ORĂ (DUBLU-CLICK) -->
+<div id="modalEditOra" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-bgCard border border-borderSubtle rounded-xl w-full max-w-md p-5 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-borderSubtle pb-3 mb-4">
+            <h3 class="text-base font-bold text-white">✏️ Editează Ora din Orar</h3>
+            <button type="button" onclick="closeEditOra()" class="text-gray-400 hover:text-white text-lg">✕</button>
+        </div>
+        <form id="formEditOra" method="post" class="space-y-3">
+            {% csrf_token %}
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">Ziua</label>
+                    <select name="zi_saptamana" id="editOraZi" required>
+                        <option value="1">Luni</option>
+                        <option value="2">Marți</option>
+                        <option value="3">Miercuri</option>
+                        <option value="4">Joi</option>
+                        <option value="5">Vineri</option>
+                        {% if max_zile == 7 %}
+                        <option value="6">Sâmbătă</option>
+                        <option value="7">Duminică</option>
+                        {% endif %}
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">Frecvență</label>
+                    <select name="saptamana_tip" id="editOraSapt">
+                        <option value="toate">Toate săptămânile</option>
+                        <option value="impara">Săpt. Impară</option>
+                        <option value="para">Săpt. Pară</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="text-xs text-gray-400 block mb-1">Materie</label>
+                <select name="materie" id="editOraMaterie" required>
+                    {% for m in materii_elev %}
+                    <option value="{{ m.id }}">{{ m.nume }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">Ora început</label>
+                    <input type="time" name="ora_start" id="editOraStart" required>
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">Ora sfârșit</label>
+                    <input type="time" name="ora_sfarsit" id="editOraEnd" required>
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">Sală</label>
+                    <input type="text" name="sala" id="editOraSala" placeholder="Ex: 1">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeEditOra()" class="bg-bgMain border border-borderSubtle text-gray-300 px-3 py-2 rounded-lg text-xs">Anulează</button>
+                <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-2 rounded-lg text-xs">Salvează Modificările</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openEditOra(id, zi, matId, sapt, start, end, sala) {
+        document.getElementById('formEditOra').action = `/orar/editeaza/${id}/`;
+        document.getElementById('editOraZi').value = zi;
+        document.getElementById('editOraMaterie').value = matId;
+        document.getElementById('editOraSapt').value = sapt || 'toate';
+        document.getElementById('editOraStart').value = start;
+        document.getElementById('editOraEnd').value = end;
+        document.getElementById('editOraSala').value = sala;
+        const m = document.getElementById('modalEditOra');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+    }
+
+    function closeEditOra() {
+        const m = document.getElementById('modalEditOra');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+    }
+
+    function preselecteazaSlot(e, ziNum, minOra, pxPerHour) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const offsetY = Math.max(0, e.clientY - rect.top);
+        const oraClick = minOra + Math.floor(offsetY / pxPerHour);
+        const startStr = `${String(oraClick).padStart(2, '0')}:00`;
+        const endStr = `${String(oraClick).padStart(2, '0')}:50`;
+
+        const form = document.getElementById('formAddOra');
+        if (!form) return;
+        const ziSelect = form.querySelector('[name="zi_saptamana"]');
+        const startInput = form.querySelector('[name="ora_start"]');
+        const endInput = form.querySelector('[name="ora_sfarsit"]');
+        if (ziSelect) ziSelect.value = ziNum;
+        if (startInput) startInput.value = startStr;
+        if (endInput) endInput.value = endStr;
+        form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+</script>
 {% endblock %}

@@ -29,8 +29,14 @@ def _get_context_base(request):
     return elev, an
 
 
+def _get_zile_studiu():
+    try:
+        return SetariSecuritate.get_solo().zile_studiu or 5
+    except Exception:
+        return 5
+
+
 def _tip_saptamana_data(an, target_date):
-    """Returnează ('impara' sau 'para', nr_saptamana) calculat față de începutul anului școlar."""
     ref = an.data_start if (an and an.data_start) else date(target_date.year, 9, 1)
     luni_ref = ref - timedelta(days=ref.weekday())
     luni_target = target_date - timedelta(days=target_date.weekday())
@@ -40,8 +46,9 @@ def _tip_saptamana_data(an, target_date):
 
 
 def _ore_pentru_data(elev, an, target_date):
+    max_zi = _get_zile_studiu()
     zi_sapt = target_date.isoweekday()
-    if zi_sapt > 5:
+    if zi_sapt > max_zi:
         return []
     tip_sapt, _ = _tip_saptamana_data(an, target_date)
     return list(
@@ -55,6 +62,7 @@ def _ore_pentru_data(elev, an, target_date):
 
 
 def _urmatorul_program_scolar(elev, an, azi):
+    max_zi = _get_zile_studiu()
     zile_nume = ['', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică']
     evenimente_libere = list(
         EvenimentCalendar.objects.filter(
@@ -67,7 +75,7 @@ def _urmatorul_program_scolar(elev, an, azi):
     for offset in range(1, 45):
         cand = azi + timedelta(days=offset)
         zi_sapt = cand.isoweekday()
-        if zi_sapt > 5:
+        if zi_sapt > max_zi:
             continue
         este_vacanta = any(e.data_start <= cand <= (e.data_sfarsit or e.data_start) for e in evenimente_libere)
         if este_vacanta:
@@ -128,11 +136,15 @@ def salveaza_pin(request):
         if fmt_nou in ('d.m.Y', 'd/m/Y', 'Y-m-d', 'd M Y'):
             sec.format_data = fmt_nou
 
+        zile_nou = request.POST.get('zile_studiu')
+        if zile_nou in ('5', '7'):
+            sec.zile_studiu = int(zile_nou)
+
         sec.pin_activ = activ
         sec.save()
         if activ:
             request.session['pin_autentificat_la'] = time.time()
-            messages.success(request, "Setările de securitate și formatul datei au fost salvate.")
+            messages.success(request, "Setările generale și de securitate au fost salvate.")
         else:
             request.session.pop('pin_autentificat_la', None)
             messages.info(request, "Setările au fost salvate (protecția PIN este dezactivată).")
@@ -441,6 +453,8 @@ def orar_view(request):
     if not elev or not an:
         return redirect('setari')
 
+    max_zile = _get_zile_studiu()
+
     if request.method == 'POST':
         form = OrarForm(request.POST, elev=elev, an_scolar=an)
         if form.is_valid():
@@ -453,26 +467,90 @@ def orar_view(request):
     else:
         form = OrarForm(elev=elev, an_scolar=an)
 
+    form.fields['zi_saptamana'].choices = [
+        c for c in form.fields['zi_saptamana'].choices if int(c[0]) <= max_zile
+    ]
+
     filtru_sapt = request.GET.get('sapt', 'toate')
-    qs_base = Orar.objects.filter(elev=elev, an_scolar=an).select_related('materie')
+    qs_base = Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana__lte=max_zile).select_related('materie')
     if filtru_sapt in ('impara', 'para'):
         qs_base = qs_base.filter(saptamana_tip__in=('toate', filtru_sapt))
 
+    toate_orele = list(qs_base)
+
+    # Calcul axa timpului proporțională (începe de la prima oră configurată, ex: 06:00 sau 08:00)
+    if toate_orele:
+        min_ora = min(o.ora_start.hour for o in toate_orele)
+        max_min_total = max(o.ora_sfarsit.hour * 60 + o.ora_sfarsit.minute for o in toate_orele)
+        max_ora = min(24, (max_min_total + 59) // 60)
+        if max_ora <= min_ora:
+            max_ora = min_ora + 1
+    else:
+        min_ora, max_ora = 8, 14
+
+    start_min_zi = min_ora * 60
+    px_per_hour = 88  # 88px per oră (60 min) => proporțional la minut
+
+    ore_axa = []
+    for idx, h in enumerate(range(min_ora, max_ora + 1)):
+        ore_axa.append({
+            'ora': f"{h:02d}:00",
+            'top_px': idx * px_per_hour,
+            'is_last': (h == max_ora),
+        })
+
+    timeline_height = (max_ora - min_ora) * px_per_hour
+
+    zile_def = [
+        (1, 'Luni'), (2, 'Marți'), (3, 'Miercuri'), (4, 'Joi'),
+        (5, 'Vineri'), (6, 'Sâmbătă'), (7, 'Duminică')
+    ][:max_zile]
+
+    zile = []
+    for zi_num, zi_nume in zile_def:
+        ore_zi = [o for o in toate_orele if o.zi_saptamana == zi_num]
+        blocuri = []
+        for o in ore_zi:
+            s_min = o.ora_start.hour * 60 + o.ora_start.minute
+            e_min = o.ora_sfarsit.hour * 60 + o.ora_sfarsit.minute
+            durata = max(25, e_min - s_min)
+            top_px = int(round((s_min - start_min_zi) * px_per_hour / 60.0))
+            height_px = max(36, int(round(durata * px_per_hour / 60.0)) - 2)
+            blocuri.append({
+                'obj': o,
+                'top_px': top_px,
+                'height_px': height_px,
+                'compact': height_px < 56,
+            })
+        zile.append((zi_num, zi_nume, blocuri))
+
     tip_azi, nr_azi = _tip_saptamana_data(an, timezone.localdate())
 
-    zile = [
-        (1, 'Luni', qs_base.filter(zi_saptamana=1)),
-        (2, 'Marți', qs_base.filter(zi_saptamana=2)),
-        (3, 'Miercuri', qs_base.filter(zi_saptamana=3)),
-        (4, 'Joi', qs_base.filter(zi_saptamana=4)),
-        (5, 'Vineri', qs_base.filter(zi_saptamana=5)),
-    ]
     return render(request, 'catalog/orar.html', {
         'zile': zile,
+        'max_zile': max_zile,
+        'ore_axa': ore_axa,
+        'timeline_height': timeline_height,
+        'min_ora': min_ora,
+        'px_per_hour': px_per_hour,
         'form': form,
+        'materii_elev': Materie.objects.filter(elev=elev, an_scolar=an, activa=True),
         'filtru_sapt': filtru_sapt,
         'sapt_curenta_label': f"Săptămâna {nr_azi} ({'Impară' if tip_azi == 'impara' else 'Pară'})",
     })
+
+
+def editeaza_ora(request, ora_id):
+    elev, an = _get_context_base(request)
+    ora = get_object_or_404(Orar, id=ora_id)
+    if request.method == 'POST':
+        form = OrarForm(request.POST, instance=ora, elev=elev, an_scolar=an)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Ora a fost actualizată în orar!")
+        else:
+            messages.error(request, "Nu s-a putut actualiza ora. Verifică intervalul orar.")
+    return redirect('orar')
 
 
 def sterge_ora(request, ora_id):

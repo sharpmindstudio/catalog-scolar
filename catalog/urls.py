@@ -13,6 +13,7 @@ urlpatterns = [
     path('absente/motiveaza/<int:absenta_id>/', views.motiveaza_absenta, name='motiveaza_absenta'),
     path('absente/sterge/<int:absenta_id>/', views.sterge_absenta, name='sterge_absenta'),
     path('orar/', views.orar_view, name='orar'),
+    path('orar/editeaza/<int:ora_id>/', views.editeaza_ora, name='editeaza_ora'),
     path('orar/sterge/<int:ora_id>/', views.sterge_ora, name='sterge_ora'),
     path('setari/', views.setari_view, name='setari'),
     path('setari/pin/', views.salveaza_pin, name='salveaza_pin'),
@@ -26,3 +27,4 @@ urlpatterns = [
     path('setari/eveniment/<int:ev_id>/sterge/', views.sterge_eveniment, name='sterge_eveniment'),
     path('api/zi/<str:data_str>/', views.detalii_zi_api, name='detalii_zi_api'),
 ]
+

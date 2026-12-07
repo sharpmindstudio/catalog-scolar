@@ -187,7 +187,7 @@ class Orar(models.Model):
         (2, 'Marți'),
         (3, 'Miercuri'),
         (4, 'Joi'),
-        (5, 'Vineri'),
+        (5, 'Vineri'), (6, 'Sâmbătă'), (7, 'Duminică'),
     ]
 
     elev = models.ForeignKey(Elev, on_delete=models.CASCADE, related_name='orar')
@@ -296,6 +296,8 @@ class SetariSecuritate(models.Model):
         ('d M Y', '07 dec. 2026 (ZZ lună AAAA)'),
     ]
     format_data = models.CharField(max_length=16, choices=FORMAT_CHOICES, default='d.m.Y', verbose_name='Format afișare dată')
+    ZILE_STUDIU_CHOICES = [(5, '5 zile (Luni – Vineri)'), (7, '7 zile (Luni – Duminică)')]
+    zile_studiu = models.IntegerField(choices=ZILE_STUDIU_CHOICES, default=5, verbose_name='Zile de studiu pe săptămână')
 
     class Meta:
         verbose_name = "Setări Securitate"
@@ -305,5 +307,6 @@ class SetariSecuritate(models.Model):
     def get_solo(cls):
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
+
 
 
