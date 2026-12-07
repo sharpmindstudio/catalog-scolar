@@ -1,0 +1,38 @@
+﻿{% extends "catalog/base.html" %}
+{% block title %}Verificare PIN • Catalog Familie{% endblock %}
+{% block breadcrumb %}Acces Protejat (PIN){% endblock %}
+
+{% block content %}
+<div class="max-w-sm mx-auto mt-10 bg-bgCard border border-borderSubtle rounded-xl p-6 shadow-2xl">
+    <div class="text-center mb-5">
+        <div class="w-12 h-12 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center text-xl mx-auto mb-3">
+            🔒
+        </div>
+        <h1 class="text-lg font-bold text-white">Zonă protejată cu PIN</h1>
+        <p class="text-xs text-gray-400 mt-1">Introdu codul PIN pentru a accesa această secțiune (sesiune validă 30 de minute).</p>
+    </div>
+
+    {% if eroare %}
+    <div class="mb-4 p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs text-center">
+        {{ eroare }}
+    </div>
+    {% endif %}
+
+    <form method="post" class="space-y-4">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <div>
+            <label class="text-xs text-gray-400 block mb-1">Cod PIN (4–16 cifre/litere)</label>
+            <input type="password" name="pin_cod" maxlength="16" minlength="4" required autofocus
+                placeholder="••••" class="text-center tracking-widest text-base font-semibold">
+        </div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2.5 rounded-lg text-sm transition">
+            Deblochează
+        </button>
+    </form>
+
+    <div class="mt-4 text-center">
+        <a href="{% url 'dashboard' %}" class="text-xs text-gray-400 hover:text-white">← Înapoi la Dashboard</a>
+    </div>
+</div>
+{% endblock %}

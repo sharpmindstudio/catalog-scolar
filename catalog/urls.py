@@ -3,6 +3,8 @@ from . import views
 
 urlpatterns = [
     path('', views.dashboard, name='dashboard'),
+    path('pin/', views.verifica_pin, name='verifica_pin'),
+    path('pin/blocheaza/', views.blocheaza_pin, name='blocheaza_pin'),
     path('schimba-elev/<int:elev_id>/', views.schimba_elev, name='schimba_elev'),
     path('note/', views.lista_note, name='lista_note'),
     path('note/editeaza/<int:nota_id>/', views.editeaza_nota, name='editeaza_nota'),
@@ -13,6 +15,7 @@ urlpatterns = [
     path('orar/', views.orar_view, name='orar'),
     path('orar/sterge/<int:ora_id>/', views.sterge_ora, name='sterge_ora'),
     path('setari/', views.setari_view, name='setari'),
+    path('setari/pin/', views.salveaza_pin, name='salveaza_pin'),
     path('setari/copil/<int:elev_id>/editeaza/', views.editeaza_copil, name='editeaza_copil'),
     path('setari/copil/<int:elev_id>/sterge/', views.sterge_copil, name='sterge_copil'),
     path('setari/materie/<int:materie_id>/editeaza/', views.editeaza_materie, name='editeaza_materie'),

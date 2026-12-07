@@ -42,72 +42,106 @@
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #0d0f13; }
         ::-webkit-scrollbar-thumb { background: #262b36; border-radius: 3px; }
+
+        @media (min-width: 768px) {
+            body.sidebar-collapsed #appSidebar { width: 4.5rem; }
+            body.sidebar-collapsed #appMain { margin-left: 4.5rem; }
+            body.sidebar-collapsed .sb-text { display: none; }
+            body.sidebar-collapsed .sb-center { justify-content: center; padding-left: 0.5rem; padding-right: 0.5rem; }
+        }
     </style>
 </head>
 <body class="bg-bgMain text-gray-200 min-h-screen flex antialiased">
 
-    <!-- SIDEBAR STÂNGA (Stil Firefly Pico) -->
-    <aside class="w-64 bg-bgSidebar border-r border-borderSubtle flex flex-col justify-between fixed inset-y-0 left-0 z-30">
+    <!-- BACKDROP MOBIL -->
+    <div id="mobileBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 hidden md:hidden"></div>
+
+    <!-- SIDEBAR STÂNGA -->
+    <aside id="appSidebar" class="w-64 bg-bgSidebar border-r border-borderSubtle flex flex-col justify-between fixed inset-y-0 left-0 z-40 transform -translate-x-full md:translate-x-0 transition-all duration-200">
         <div>
-            <!-- Header Brand -->
-            <div class="p-4 border-b border-borderSubtle flex items-center gap-3">
-                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-bold text-white shadow">
-                    C
+            <!-- Header Brand + Buton Restrângere -->
+            <div class="p-3.5 border-b border-borderSubtle flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-bold text-white shadow shrink-0">
+                        C
+                    </div>
+                    <div class="sb-text truncate">
+                        <div class="font-semibold text-sm text-white leading-tight truncate">Catalog Familie</div>
+                        <div class="text-xs text-gray-400 truncate">An {{ an_activ.nume|default:"Neset." }}</div>
+                    </div>
                 </div>
-                <div>
-                    <div class="font-semibold text-sm text-white leading-tight">Catalog Familie</div>
-                    <div class="text-xs text-gray-400">An {{ an_activ.nume|default:"Neset." }}</div>
-                </div>
+                <button type="button" onclick="toggleDesktopSidebar()" title="Restrânge / Extinde meniul"
+                    class="hidden md:flex w-7 h-7 items-center justify-center rounded-lg bg-bgCard hover:bg-bgHover border border-borderSubtle text-gray-400 hover:text-white text-xs shrink-0">
+                    <span id="collapseIcon">‹</span>
+                </button>
+                <button type="button" onclick="toggleMobileSidebar(false)"
+                    class="md:hidden w-7 h-7 flex items-center justify-center rounded-lg bg-bgCard border border-borderSubtle text-gray-400 hover:text-white text-sm">
+                    ✕
+                </button>
             </div>
 
             <!-- Buton Acțiune Rapidă -->
             <div class="p-3">
-                <button onclick="openQuickModal('nota')" class="w-full bg-bgCard hover:bg-bgHover border border-borderSubtle text-gray-100 text-sm font-medium py-2 px-3 rounded-lg flex items-center justify-between transition">
+                <button onclick="openQuickModal('nota')" title="Adaugă Notă / Absență (N)"
+                    class="sb-center w-full bg-bgCard hover:bg-bgHover border border-borderSubtle text-gray-100 text-sm font-medium py-2 px-3 rounded-lg flex items-center justify-between transition">
                     <span class="flex items-center gap-2">
-                        <span class="text-blue-400 font-bold text-base">+</span> Adaugă Notă / Absență
+                        <span class="text-blue-400 font-bold text-base">+</span>
+                        <span class="sb-text">Adaugă Notă / Absență</span>
                     </span>
-                    <kbd class="text-[11px] bg-bgMain px-1.5 py-0.5 rounded border border-borderSubtle text-gray-400">N</kbd>
+                    <kbd class="sb-text text-[11px] bg-bgMain px-1.5 py-0.5 rounded border border-borderSubtle text-gray-400">N</kbd>
                 </button>
             </div>
 
             <!-- Meniu Navigare -->
-            <nav class="px-3 space-y-5 mt-2">
+            <nav class="px-3 space-y-5 mt-1">
                 <div>
-                    <div class="px-2 text-[11px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Overview</div>
+                    <div class="sb-text px-2 text-[11px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Overview</div>
                     <div class="space-y-1">
-                        <a href="{% url 'dashboard' %}" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition {% if request.resolver_match.url_name == 'dashboard' %}bg-bgHover text-white font-medium border border-borderSubtle{% else %}text-gray-400 hover:text-gray-200 hover:bg-bgHover/50{% endif %}">
-                            <span>📊</span> Dashboard
+                        <a href="{% url 'dashboard' %}" title="Dashboard"
+                            class="sb-center flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition {% if request.resolver_match.url_name == 'dashboard' %}bg-bgHover text-white font-medium border border-borderSubtle{% else %}text-gray-400 hover:text-gray-200 hover:bg-bgHover/50{% endif %}">
+                            <span>📊</span> <span class="sb-text">Dashboard</span>
                         </a>
-                        <a href="{% url 'lista_note' %}" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition {% if request.resolver_match.url_name == 'lista_note' %}bg-bgHover text-white font-medium border border-borderSubtle{% else %}text-gray-400 hover:text-gray-200 hover:bg-bgHover/50{% endif %}">
-                            <span>📝</span> Catalog Note
+                        <a href="{% url 'lista_note' %}" title="Catalog Note"
+                            class="sb-center flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition {% if request.resolver_match.url_name == 'lista_note' %}bg-bgHover text-white font-medium border border-borderSubtle{% else %}text-gray-400 hover:text-gray-200 hover:bg-bgHover/50{% endif %}">
+                            <span>📝</span> <span class="sb-text flex-1">Catalog Note</span>
+                            {% if pin_activ and not pin_deblocat %}<span class="sb-text text-[10px] text-amber-400">🔒</span>{% endif %}
                         </a>
-                        <a href="{% url 'lista_absente' %}" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition {% if request.resolver_match.url_name == 'lista_absente' %}bg-bgHover text-white font-medium border border-borderSubtle{% else %}text-gray-400 hover:text-gray-200 hover:bg-bgHover/50{% endif %}">
-                            <span>🗓️</span> Absențe & Scutiri
+                        <a href="{% url 'lista_absente' %}" title="Absențe & Scutiri"
+                            class="sb-center flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition {% if request.resolver_match.url_name == 'lista_absente' %}bg-bgHover text-white font-medium border border-borderSubtle{% else %}text-gray-400 hover:text-gray-200 hover:bg-bgHover/50{% endif %}">
+                            <span>🗓️</span> <span class="sb-text flex-1">Absențe & Scutiri</span>
+                            {% if pin_activ and not pin_deblocat %}<span class="sb-text text-[10px] text-amber-400">🔒</span>{% endif %}
                         </a>
-                        <a href="{% url 'orar' %}" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition {% if request.resolver_match.url_name == 'orar' %}bg-bgHover text-white font-medium border border-borderSubtle{% else %}text-gray-400 hover:text-gray-200 hover:bg-bgHover/50{% endif %}">
-                            <span>🕒</span> Orar Săptămânal
+                        <a href="{% url 'orar' %}" title="Orar Săptămânal"
+                            class="sb-center flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition {% if request.resolver_match.url_name == 'orar' %}bg-bgHover text-white font-medium border border-borderSubtle{% else %}text-gray-400 hover:text-gray-200 hover:bg-bgHover/50{% endif %}">
+                            <span>🕒</span> <span class="sb-text flex-1">Orar Săptămânal</span>
+                            {% if pin_activ and not pin_deblocat %}<span class="sb-text text-[10px] text-amber-400">🔒</span>{% endif %}
                         </a>
                     </div>
                 </div>
 
                 <div>
-                    <div class="px-2 text-[11px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Configurare</div>
+                    <div class="sb-text px-2 text-[11px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Configurare</div>
                     <div class="space-y-1">
-                        <a href="{% url 'setari' %}" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition {% if request.resolver_match.url_name == 'setari' %}bg-bgHover text-white font-medium border border-borderSubtle{% else %}text-gray-400 hover:text-gray-200 hover:bg-bgHover/50{% endif %}">
-                            <span>⚙️</span> Setări & Copii
+                        <a href="{% url 'setari' %}" title="Setări & Copii"
+                            class="sb-center flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition {% if request.resolver_match.url_name == 'setari' %}bg-bgHover text-white font-medium border border-borderSubtle{% else %}text-gray-400 hover:text-gray-200 hover:bg-bgHover/50{% endif %}">
+                            <span>⚙️</span> <span class="sb-text flex-1">Setări & Copii</span>
+                            {% if pin_activ and not pin_deblocat %}<span class="sb-text text-[10px] text-amber-400">🔒</span>{% endif %}
                         </a>
-                        <a href="/admin/" target="_blank" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-200 hover:bg-bgHover/50 transition">
-                            <span>🛡️</span> Admin Avansat
+                        {% if pin_activ and pin_deblocat %}
+                        <a href="{% url 'blocheaza_pin' %}" title="Blochează sesiunea PIN"
+                            class="sb-center flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-amber-400/90 hover:bg-bgHover/50 transition">
+                            <span>🔒</span> <span class="sb-text">Blochează acum</span>
                         </a>
+                        {% endif %}
                     </div>
                 </div>
             </nav>
         </div>
 
-        <!-- Selector Copil (Stânga Jos - Stil Default Profile) -->
+        <!-- Selector Copil (Stânga Jos) -->
         <div class="p-3 border-t border-borderSubtle bg-bgSidebar">
             {% if toti_elevii|length > 1 %}
-            <div class="mb-2">
+            <div class="sb-text mb-2">
                 <label class="text-[10px] uppercase tracking-wider text-gray-500 block mb-1 px-1">Schimbă copilul</label>
                 <div class="flex flex-wrap gap-1.5">
                     {% for e in toti_elevii %}
@@ -120,38 +154,42 @@
             {% endif %}
 
             {% if elev_curent %}
-            <a href="{% url 'setari' %}" class="flex items-center gap-3 p-2 rounded-lg hover:bg-bgHover transition group">
+            <a href="{% url 'setari' %}" title="{{ elev_curent.nume_complet }}" class="sb-center flex items-center gap-3 p-1.5 rounded-lg hover:bg-bgHover transition group">
                 {% if elev_curent.poza %}
-                    <img src="{{ elev_curent.poza.url }}" alt="{{ elev_curent.prenume }}" class="w-9 h-9 rounded-full object-cover border border-borderSubtle">
+                    <img src="{{ elev_curent.poza.url }}" alt="{{ elev_curent.prenume }}" class="w-9 h-9 rounded-full object-cover border border-borderSubtle shrink-0">
                 {% else %}
-                    <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white" style="background-color: {{ elev_curent.culoare_accent }};">
+                    <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0" style="background-color: {{ elev_curent.culoare_accent }};">
                         {{ elev_curent.initiale }}
                     </div>
                 {% endif %}
-                <div class="overflow-hidden flex-1">
+                <div class="sb-text overflow-hidden flex-1">
                     <div class="text-sm font-medium text-white truncate group-hover:text-blue-400 transition">{{ elev_curent.nume_complet }}</div>
                     <div class="text-xs text-gray-400 truncate">{{ elev_curent.clasa }}</div>
                 </div>
             </a>
             {% else %}
-            <a href="{% url 'setari' %}" class="text-xs text-blue-400 hover:underline block p-2">+ Adaugă profil copil</a>
+            <a href="{% url 'setari' %}" class="sb-text text-xs text-blue-400 hover:underline block p-2">+ Adaugă profil copil</a>
             {% endif %}
         </div>
     </aside>
 
     <!-- CONȚINUT PRINCIPAL -->
-    <main class="flex-1 ml-64 min-h-screen flex flex-col">
+    <main id="appMain" class="flex-1 ml-0 md:ml-64 min-h-screen flex flex-col transition-all duration-200 w-full">
         <!-- Topbar -->
-        <header class="h-14 border-b border-borderSubtle bg-bgMain/80 backdrop-blur sticky top-0 z-20 px-6 flex items-center justify-between">
-            <div class="flex items-center gap-2 text-sm text-gray-400">
-                <span>Catalog</span>
-                <span>›</span>
-                <span class="text-gray-100 font-medium">{% block breadcrumb %}Dashboard{% endblock %}</span>
+        <header class="h-14 border-b border-borderSubtle bg-bgMain/80 backdrop-blur sticky top-0 z-20 px-4 md:px-6 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 text-sm text-gray-400 min-w-0">
+                <button type="button" onclick="toggleMobileSidebar(true)"
+                    class="md:hidden p-2 rounded-lg bg-bgCard border border-borderSubtle text-gray-200 hover:text-white">
+                    ☰
+                </button>
+                <span class="hidden sm:inline">Catalog</span>
+                <span class="hidden sm:inline">›</span>
+                <span class="text-gray-100 font-medium truncate">{% block breadcrumb %}Dashboard{% endblock %}</span>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 shrink-0">
                 {% if elev_curent %}
-                <span class="text-xs bg-bgCard border border-borderSubtle px-3 py-1 rounded-full text-gray-300">
-                    🎓 {{ elev_curent.scoala|default:"Școala" }} • <strong>{{ elev_curent.clasa }}</strong>
+                <span class="text-xs bg-bgCard border border-borderSubtle px-2.5 py-1 rounded-full text-gray-300 truncate max-w-[200px] sm:max-w-none">
+                    🎓 <span class="hidden sm:inline">{{ elev_curent.scoala|default:"Școala" }} • </span><strong>{{ elev_curent.clasa }}</strong>
                 </span>
                 {% endif %}
             </div>
@@ -159,7 +197,7 @@
 
         <!-- Mesaje Notificare -->
         {% if messages %}
-        <div class="px-6 pt-4 space-y-2">
+        <div class="px-4 md:px-6 pt-4 space-y-2">
             {% for message in messages %}
             <div class="p-3 rounded-lg text-sm border {% if message.tags == 'warning' %}bg-amber-500/10 border-amber-500/30 text-amber-200{% elif message.tags == 'error' %}bg-rose-500/10 border-rose-500/30 text-rose-200{% else %}bg-emerald-500/10 border-emerald-500/30 text-emerald-200{% endif %}">
                 {{ message }}
@@ -169,12 +207,12 @@
         {% endif %}
 
         <!-- Conținut Pagină -->
-        <div class="p-6 flex-1">
+        <div class="p-4 md:p-6 flex-1">
             {% block content %}{% endblock %}
         </div>
     </main>
 
-    <!-- MODAL RAPID ADAUGĂ NOTĂ / ABSENȚĂ (Shortcut N) -->
+    <!-- MODAL RAPID ADAUGĂ NOTĂ / ABSENȚĂ -->
     <div id="quickModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-bgCard border border-borderSubtle rounded-xl w-full max-w-md p-5 shadow-2xl">
             <div class="flex items-center justify-between border-b border-borderSubtle pb-3 mb-4">
@@ -185,7 +223,6 @@
                 <button onclick="closeQuickModal()" class="text-gray-400 hover:text-white text-lg">✕</button>
             </div>
 
-            <!-- Formular Rapid Notă -->
             <form id="quickFormNota" method="post" action="{% url 'lista_note' %}" class="space-y-3">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -238,7 +275,6 @@
                 <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 rounded-lg text-sm transition">Salvează Nota</button>
             </form>
 
-            <!-- Formular Rapid Absență -->
             <form id="quickFormAbs" method="post" action="{% url 'lista_absente' %}" enctype="multipart/form-data" class="space-y-3 hidden">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -275,6 +311,30 @@
     </div>
 
     <script>
+        if (localStorage.getItem('sidebarCollapsed') === '1') {
+            document.body.classList.add('sidebar-collapsed');
+            const ic = document.getElementById('collapseIcon');
+            if (ic) ic.textContent = '›';
+        }
+
+        function toggleDesktopSidebar() {
+            const collapsed = document.body.classList.toggle('sidebar-collapsed');
+            localStorage.setItem('sidebarCollapsed', collapsed ? '1' : '0');
+            document.getElementById('collapseIcon').textContent = collapsed ? '›' : '‹';
+        }
+
+        function toggleMobileSidebar(open) {
+            const sb = document.getElementById('appSidebar');
+            const bd = document.getElementById('mobileBackdrop');
+            if (open) {
+                sb.classList.remove('-translate-x-full');
+                bd.classList.remove('hidden');
+            } else {
+                sb.classList.add('-translate-x-full');
+                bd.classList.add('hidden');
+            }
+        }
+
         function openQuickModal(tab = 'nota', dateIso = null) {
             const modal = document.getElementById('quickModal');
             const today = dateIso || new Date().toISOString().split('T')[0];
@@ -310,6 +370,7 @@
                 openQuickModal('nota');
             } else if (e.key === 'Escape') {
                 closeQuickModal();
+                toggleMobileSidebar(false);
             }
         });
     </script>

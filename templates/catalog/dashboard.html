@@ -27,10 +27,10 @@
         </div>
     </div>
 
-    <!-- GRID PRINCIPAL (Exact ca în modelul Firefly Pico) -->
+    <!-- GRID PRINCIPAL -->
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
 
-        <!-- COLOANA STÂNGA: CALENDARUL INTERACTIV (5 coloane) -->
+        <!-- COLOANA STÂNGA: CALENDAR + ORAR VERTICAL (AZI & URMĂTOAREA ZI) -->
         <div class="xl:col-span-5 bg-bgCard border border-borderSubtle rounded-xl p-4 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between mb-3">
@@ -38,26 +38,24 @@
                         <h2 class="text-base font-semibold text-white">Calendar Școlar</h2>
                         <p class="text-xs text-gray-400">{{ luna_nume }} {{ anul_num }} • click pe zi pentru detalii</p>
                     </div>
-                    <div class="flex items-center gap-2 text-[10px]">
+                    <div class="flex items-center gap-1.5 text-[10px]">
                         <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Notă</span>
                         <span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">Absență</span>
                         <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">Vacanță</span>
                     </div>
                 </div>
 
-                <!-- Cap de tabel zile săptămână (Luni - Duminică) -->
                 <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-gray-500 mb-1.5">
                     <div>Lun</div><div>Mar</div><div>Mie</div><div>Joi</div><div>Vin</div><div>Sâm</div><div>Dum</div>
                 </div>
 
-                <!-- Celule Zile -->
                 <div class="space-y-1">
                     {% for sapt in saptamani_calendar %}
                     <div class="grid grid-cols-7 gap-1">
                         {% for zi in sapt %}
                         <button type="button"
                             onclick="deschideDetaliiZi('{{ zi.data|date:'Y-m-d' }}')"
-                            class="min-h-[76px] p-1.5 rounded-lg border text-left flex flex-col justify-between transition relative overflow-hidden
+                            class="min-h-[72px] p-1.5 rounded-lg border text-left flex flex-col justify-between transition relative overflow-hidden
                             {% if zi.este_azi %}
                                 bg-white text-gray-950 border-white ring-2 ring-blue-500/50
                             {% elif not zi.in_luna %}
@@ -77,7 +75,6 @@
                                 {% endif %}
                             </div>
 
-                            <!-- Rezumat evenimente în celulă -->
                             <div class="space-y-0.5 w-full mt-1">
                                 {% for n in zi.note|slice:":2" %}
                                 <div class="text-[10px] leading-tight font-semibold truncate px-1 rounded
@@ -108,26 +105,53 @@
                 </div>
             </div>
 
-            <!-- Orarul de Azi (Sub calendar) -->
-            <div class="mt-4 pt-3 border-t border-borderSubtle">
-                <div class="text-xs font-semibold text-gray-400 mb-2">🕒 Orarul de azi</div>
-                {% if orar_azi %}
-                <div class="flex flex-wrap gap-1.5">
-                    {% for o in orar_azi %}
-                    <span class="text-xs bg-bgMain border border-borderSubtle px-2.5 py-1 rounded-md text-gray-200">
-                        <span class="text-gray-500">{{ o.ora_start|time:"H:i" }}</span> {{ o.materie.nume }}
-                    </span>
-                    {% endfor %}
+            <!-- ORAR VERTICAL: AZI & URMĂTOAREA ZI DE ȘCOALĂ -->
+            <div class="mt-4 pt-3 border-t border-borderSubtle grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-bgMain/70 border border-borderSubtle rounded-lg p-3">
+                    <div class="text-xs font-semibold text-white mb-2 flex items-center justify-between">
+                        <span>🕒 Orarul de azi</span>
+                    </div>
+                    {% if orar_azi %}
+                    <div class="space-y-1.5">
+                        {% for o in orar_azi %}
+                        <div class="flex items-center gap-2 text-xs bg-bgCard border border-borderSubtle px-2.5 py-1.5 rounded-md">
+                            <span class="text-blue-400 font-mono text-[11px] shrink-0">{{ o.ora_start|time:"H:i" }}</span>
+                            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: {{ o.materie.culoare }};"></span>
+                            <span class="text-gray-200 truncate" title="{{ o.materie.nume }}">{{ o.materie.nume }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-[11px] text-gray-500">Nu sunt ore azi (weekend sau zi liberă).</p>
+                    {% endif %}
                 </div>
-                {% else %}
-                <p class="text-xs text-gray-500">Nu sunt ore configurate pentru azi (sau este weekend). Configurează orarul din meniul <strong>Orar Săptămânal</strong>.</p>
-                {% endif %}
+
+                <div class="bg-bgMain/70 border border-borderSubtle rounded-lg p-3">
+                    <div class="text-xs font-semibold text-white mb-2 flex items-center justify-between">
+                        <span>⏭️ Următoarea zi</span>
+                        {% if orar_urmator %}
+                        <span class="text-[10px] text-gray-400">{{ orar_urmator.zi_nume }}, {{ orar_urmator.data|date:"d.m" }}</span>
+                        {% endif %}
+                    </div>
+                    {% if orar_urmator and orar_urmator.ore %}
+                    <div class="space-y-1.5">
+                        {% for o in orar_urmator.ore %}
+                        <div class="flex items-center gap-2 text-xs bg-bgCard border border-borderSubtle px-2.5 py-1.5 rounded-md">
+                            <span class="text-emerald-400 font-mono text-[11px] shrink-0">{{ o.ora_start|time:"H:i" }}</span>
+                            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: {{ o.materie.culoare }};"></span>
+                            <span class="text-gray-200 truncate" title="{{ o.materie.nume }}">{{ o.materie.nume }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-[11px] text-gray-500">Nu sunt ore configurate pentru ziua următoare.</p>
+                    {% endif %}
+                </div>
             </div>
         </div>
 
-        <!-- COLOANA MIJLOC: GRAFIC EVOLUȚIE + CARDURI SUMAR (4 coloane) -->
+        <!-- COLOANA MIJLOC: GRAFIC EVOLUȚIE + CARDURI SUMAR -->
         <div class="xl:col-span-4 space-y-5">
-            <!-- Grafic Evoluție Note -->
             <div class="bg-bgCard border border-borderSubtle rounded-xl p-4">
                 <div class="flex items-center justify-between mb-2">
                     <div>
@@ -146,7 +170,6 @@
                 </div>
             </div>
 
-            <!-- Carduri Sumar (Stil Transactions Summary) -->
             <div class="bg-bgCard border border-borderSubtle rounded-xl p-4">
                 <h3 class="text-sm font-semibold text-white mb-3">Situație Generală</h3>
                 <div class="grid grid-cols-2 gap-3">
@@ -183,7 +206,7 @@
             </div>
         </div>
 
-        <!-- COLOANA DREAPTA: MEDII PE MATERII (3 coloane) -->
+        <!-- COLOANA DREAPTA: MEDII PE MATERII -->
         <div class="xl:col-span-3 bg-bgCard border border-borderSubtle rounded-xl p-4">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="text-sm font-semibold text-white">Medii pe Materii</h3>
@@ -216,7 +239,7 @@
     </div>
 </div>
 
-<!-- DRAWER / MODAL DETALII ZI DIN CALENDAR -->
+<!-- MODAL DETALII ZI DIN CALENDAR -->
 <div id="dayDetailModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-bgCard border border-borderSubtle rounded-xl w-full max-w-lg p-5 shadow-2xl">
         <div class="flex items-center justify-between border-b border-borderSubtle pb-3 mb-4">
@@ -241,7 +264,6 @@
 
 {% block extra_js %}
 <script>
-    // Grafic Chart.js
     const ctx = document.getElementById('noteChart');
     const labels = {{ grafic_labels|safe }};
     const values = {{ grafic_values|safe }};
@@ -275,7 +297,6 @@
         });
     }
 
-    // Fetch detalii zi din calendar
     async function deschideDetaliiZi(dataIso) {
         const modal = document.getElementById('dayDetailModal');
         const continut = document.getElementById('modalZiContinut');

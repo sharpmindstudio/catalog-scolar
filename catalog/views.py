@@ -1,4 +1,6 @@
 ﻿import calendar
+import re
+import time
 from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from django.shortcuts import render, redirect, get_object_or_404
@@ -7,7 +9,10 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.db.models import Q
 
-from .models import Elev, AnScolar, Modul, EvenimentCalendar, Materie, Orar, Nota, Absenta
+from .models import (
+    Elev, AnScolar, Modul, EvenimentCalendar,
+    Materie, Orar, Nota, Absenta, SetariSecuritate
+)
 from .forms import (
     ElevForm, NotaForm, AbsentaForm, MaterieForm,
     OrarForm, EvenimentCalendarForm, ModulForm, AnScolarForm
@@ -21,6 +26,84 @@ def _get_context_base(request):
         elev = Elev.objects.filter(este_implicit=True).first() or Elev.objects.first()
     an = AnScolar.objects.filter(este_activ=True).first() or AnScolar.objects.first()
     return elev, an
+
+
+def _urmatorul_program_scolar(elev, an, azi):
+    zile_nume = ['', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică']
+    evenimente_libere = list(
+        EvenimentCalendar.objects.filter(
+            an_scolar=an,
+            data_sfarsit__gte=azi + timedelta(days=1),
+            tip__in=('vacanta', 'sarbatoare')
+        ).filter(Q(elev__isnull=True) | Q(elev=elev))
+    )
+
+    for offset in range(1, 45):
+        cand = azi + timedelta(days=offset)
+        zi_sapt = cand.isoweekday()
+        if zi_sapt > 5:
+            continue
+        este_vacanta = any(e.data_start <= cand <= (e.data_sfarsit or e.data_start) for e in evenimente_libere)
+        if este_vacanta:
+            continue
+        ore = list(Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=zi_sapt).select_related('materie'))
+        return {
+            'data': cand,
+            'zi_nume': zile_nume[zi_sapt],
+            'ore': ore,
+        }
+    return None
+
+
+def verifica_pin(request):
+    sec = SetariSecuritate.get_solo()
+    next_url = request.GET.get('next') or request.POST.get('next') or '/setari/'
+    if not next_url.startswith('/'):
+        next_url = '/setari/'
+
+    if not sec.pin_activ:
+        return redirect(next_url)
+
+    eroare = None
+    if request.method == 'POST':
+        cod = (request.POST.get('pin_cod') or '').strip()
+        if cod == sec.pin_cod:
+            request.session['pin_autentificat_la'] = time.time()
+            messages.success(request, "Acces deblocat pentru 30 de minute.")
+            return redirect(next_url)
+        else:
+            eroare = "Cod PIN incorect. Încearcă din nou."
+
+    return render(request, 'catalog/pin.html', {'next_url': next_url, 'eroare': eroare})
+
+
+def blocheaza_pin(request):
+    request.session.pop('pin_autentificat_la', None)
+    messages.info(request, "Sesiunea a fost blocată.")
+    return redirect('dashboard')
+
+
+def salveaza_pin(request):
+    if request.method == 'POST':
+        sec = SetariSecuritate.get_solo()
+        activ = request.POST.get('pin_activ') == 'on'
+        cod_nou = (request.POST.get('pin_cod') or '').strip()
+
+        if cod_nou:
+            if not re.match(r'^[A-Za-z0-9]{4,16}$', cod_nou):
+                messages.error(request, "PIN-ul trebuie să conțină între 4 și 16 cifre sau litere (fără spații/simboluri).")
+                return redirect('setari')
+            sec.pin_cod = cod_nou
+
+        sec.pin_activ = activ
+        sec.save()
+        if activ:
+            request.session['pin_autentificat_la'] = time.time()
+            messages.success(request, "Protecția PIN a fost activată / actualizată (sesiune validă 30 min).")
+        else:
+            request.session.pop('pin_autentificat_la', None)
+            messages.info(request, "Protecția PIN a fost dezactivată.")
+    return redirect('setari')
 
 
 def schimba_elev(request, elev_id):
@@ -132,6 +215,7 @@ def dashboard(request):
 
     zi_sapt = azi.isoweekday()
     orar_azi = Orar.objects.filter(elev=elev, an_scolar=an, zi_saptamana=zi_sapt).select_related('materie') if zi_sapt <= 5 else []
+    orar_urmator = _urmatorul_program_scolar(elev, an, azi)
 
     luni_ro = [
         '', 'Ianuarie', 'Februarie', 'Martie', 'Aprilie', 'Mai', 'Iunie',
@@ -155,6 +239,7 @@ def dashboard(request):
         'grafic_labels': grafic_labels,
         'grafic_values': grafic_values,
         'orar_azi': orar_azi,
+        'orar_urmator': orar_urmator,
         'nota_form': NotaForm(elev=elev, an_scolar=an, initial={'data': azi}),
         'absenta_form': AbsentaForm(elev=elev, an_scolar=an, initial={'data': azi}),
     }
@@ -410,6 +495,7 @@ def setari_view(request):
         'module': Modul.objects.filter(an_scolar=an) if an else [],
         'modul_form': ModulForm(),
         'an_form': AnScolarForm(instance=an) if an else AnScolarForm(),
+        'securitate': SetariSecuritate.get_solo(),
     }
     return render(request, 'catalog/setari.html', context)
 
