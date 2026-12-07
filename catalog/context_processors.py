@@ -2,7 +2,7 @@
 from .models import Elev, AnScolar, SetariSecuritate
 
 
-def catalog_context(request):
+def global_catalog_context(request):
     elevi = Elev.objects.all()
     elev_id = request.session.get('elev_selectat_id')
     elev_curent = None
@@ -34,3 +34,6 @@ def catalog_context(request):
         'pin_activ': pin_activ,
         'pin_deblocat': pin_deblocat,
     }
+
+
+catalog_context = global_catalog_context
