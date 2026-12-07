@@ -4,6 +4,7 @@
 
 {% block content %}
 <div class="space-y-8 max-w-6xl">
+    <!-- SECȚIUNEA 1: PROFIL COPIL -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {% if elev_curent and edit_elev_form %}
         <div class="bg-bgCard border border-borderSubtle rounded-xl p-5">
@@ -75,20 +76,26 @@
         </div>
     </div>
 
+    <!-- SECȚIUNEA 2: MATERII & SISTEM DE NOTARE (CU EDITARE) -->
     <div class="bg-bgCard border border-borderSubtle rounded-xl p-5">
         <h2 class="text-lg font-bold text-white mb-4">📚 Materii & Sistem de Notare ({{ elev_curent.prenume }})</h2>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div class="lg:col-span-7 space-y-2">
                 {% for m in materii %}
-                <div class="bg-bgMain border border-borderSubtle rounded-lg p-3 flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <span class="w-3 h-3 rounded-full" style="background-color: {{ m.culoare }};"></span>
-                        <div>
-                            <div class="text-sm font-medium text-white">{{ m.nume }} <span class="text-xs text-gray-500">({{ m.prescurtare }})</span></div>
-                            <div class="text-xs text-gray-400">{{ m.get_sistem_notare_display }} {% if m.profesor %}• Prof. {{ m.profesor }}{% endif %}</div>
+                <div class="bg-bgMain border border-borderSubtle rounded-lg p-3 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-3 h-3 rounded-full shrink-0" style="background-color: {{ m.culoare }};"></span>
+                        <div class="truncate">
+                            <div class="text-sm font-medium text-white truncate">{{ m.nume }} <span class="text-xs text-gray-500">({{ m.prescurtare }})</span></div>
+                            <div class="text-xs text-gray-400">{{ m.get_sistem_notare_display }} {% if m.profesor %}• Prof. {{ m.profesor }}{% endif %} • Min. {{ m.note_minime }} note</div>
                         </div>
                     </div>
-                    <a href="{% url 'sterge_materie' m.id %}" onclick="return confirm('Ștergi materia și notele ei?')" class="text-xs text-rose-400 hover:underline">Șterge</a>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <button type="button"
+                            onclick="openEditMaterie('{{ m.id }}', '{{ m.nume|escapejs }}', '{{ m.prescurtare|escapejs }}', '{{ m.profesor|escapejs }}', '{{ m.sistem_notare }}', '{{ m.culoare }}', '{{ m.note_minime }}')"
+                            class="text-xs text-blue-400 hover:underline">Editează</button>
+                        <a href="{% url 'sterge_materie' m.id %}" onclick="return confirm('Ștergi materia și toate notele ei?')" class="text-xs text-rose-400 hover:underline">Șterge</a>
+                    </div>
                 </div>
                 {% endfor %}
             </div>
@@ -103,8 +110,9 @@
                         <div><label class="text-xs text-gray-400 block mb-1">Prescurtare (Calendar)</label>{{ materie_form.prescurtare }}</div>
                         <div><label class="text-xs text-gray-400 block mb-1">Tip notare</label>{{ materie_form.sistem_notare }}</div>
                     </div>
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-3 gap-3">
                         <div><label class="text-xs text-gray-400 block mb-1">Profesor</label>{{ materie_form.profesor }}</div>
+                        <div><label class="text-xs text-gray-400 block mb-1">Min. note</label>{{ materie_form.note_minime }}</div>
                         <div><label class="text-xs text-gray-400 block mb-1">Culoare</label>{{ materie_form.culoare }}</div>
                     </div>
                     <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 rounded-lg text-xs">Adaugă Materia</button>
@@ -113,6 +121,7 @@
         </div>
     </div>
 
+    <!-- SECȚIUNEA 3: STRUCTURĂ AN ȘCOLAR, MODULE, VACANȚE & SĂRBĂTORI (CU EDITARE) -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="bg-bgCard border border-borderSubtle rounded-xl p-5 space-y-5">
             <div>
@@ -137,9 +146,17 @@
                 <h3 class="text-sm font-semibold text-white mb-2">Modulele Anului</h3>
                 <div class="space-y-1.5 mb-3">
                     {% for mod in module %}
-                    <div class="bg-bgMain border border-borderSubtle px-3 py-2 rounded flex justify-between text-xs">
-                        <span class="font-medium text-white">{{ mod.nume }}</span>
-                        <span class="text-gray-400">{{ mod.data_start|date:"d.m.Y" }} – {{ mod.data_sfarsit|date:"d.m.Y" }}</span>
+                    <div class="bg-bgMain border border-borderSubtle px-3 py-2 rounded flex items-center justify-between text-xs">
+                        <div>
+                            <span class="font-medium text-white">{{ mod.nume }}</span>
+                            <span class="text-gray-400 ml-2">{{ mod.data_start|date:"d.m.Y" }} – {{ mod.data_sfarsit|date:"d.m.Y" }}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button"
+                                onclick="openEditModul('{{ mod.id }}', '{{ mod.numar }}', '{{ mod.nume|escapejs }}', '{{ mod.data_start|date:'Y-m-d' }}', '{{ mod.data_sfarsit|date:'Y-m-d' }}')"
+                                class="text-blue-400 hover:underline">Editează</button>
+                            <a href="{% url 'sterge_modul' mod.id %}" onclick="return confirm('Ștergi modulul?')" class="text-rose-400 hover:underline">Șterge</a>
+                        </div>
                     </div>
                     {% endfor %}
                 </div>
@@ -150,7 +167,7 @@
                     <div><label class="text-[10px] text-gray-400">Nume</label>{{ modul_form.nume }}</div>
                     <div><label class="text-[10px] text-gray-400">Start</label>{{ modul_form.data_start }}</div>
                     <div><label class="text-[10px] text-gray-400">Sfârșit</label>{{ modul_form.data_sfarsit }}</div>
-                    <button type="submit" class="col-span-4 bg-bgHover border border-borderSubtle text-white text-xs py-1.5 rounded-lg mt-1">+ Adaugă / Actualizează Modul</button>
+                    <button type="submit" class="col-span-4 bg-bgHover border border-borderSubtle text-white text-xs py-1.5 rounded-lg mt-1">+ Adaugă Modul</button>
                 </form>
             </div>
         </div>
@@ -178,11 +195,149 @@
                         <div class="font-medium text-white">{{ ev.titlu }}</div>
                         <div class="text-[11px] text-gray-400">{{ ev.get_tip_display }} • {{ ev.data_start|date:"d.m.Y" }}{% if ev.data_sfarsit != ev.data_start %} – {{ ev.data_sfarsit|date:"d.m.Y" }}{% endif %}</div>
                     </div>
-                    <a href="{% url 'sterge_eveniment' ev.id %}" class="text-rose-400 hover:underline">Șterge</a>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button"
+                            onclick="openEditEveniment('{{ ev.id }}', '{{ ev.titlu|escapejs }}', '{{ ev.tip }}', '{{ ev.data_start|date:'Y-m-d' }}', '{{ ev.data_sfarsit|date:'Y-m-d' }}', '{{ ev.descriere|escapejs }}')"
+                            class="text-blue-400 hover:underline">Editează</button>
+                        <a href="{% url 'sterge_eveniment' ev.id %}" class="text-rose-400 hover:underline">Șterge</a>
+                    </div>
                 </div>
                 {% endfor %}
             </div>
         </div>
     </div>
 </div>
+
+<!-- MODAL EDITARE MATERIE -->
+<div id="modalEditMaterie" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-bgCard border border-borderSubtle rounded-xl w-full max-w-md p-5 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-borderSubtle pb-3 mb-4">
+            <h3 class="text-base font-bold text-white">Editează Materia</h3>
+            <button type="button" onclick="closeModal('modalEditMaterie')" class="text-gray-400 hover:text-white">✕</button>
+        </div>
+        <form id="formEditMaterie" method="post" class="space-y-3">
+            {% csrf_token %}
+            <div><label class="text-xs text-gray-400 block mb-1">Denumire materie</label><input type="text" name="nume" id="editMatNume" required></div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="text-xs text-gray-400 block mb-1">Prescurtare</label><input type="text" name="prescurtare" id="editMatPresc"></div>
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">Tip notare</label>
+                    <select name="sistem_notare" id="editMatSistem">
+                        <option value="numeric">Note (1 - 10)</option>
+                        <option value="calificativ">Calificative (FB / B / S / I)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div><label class="text-xs text-gray-400 block mb-1">Profesor</label><input type="text" name="profesor" id="editMatProf"></div>
+                <div><label class="text-xs text-gray-400 block mb-1">Min. note</label><input type="number" name="note_minime" id="editMatMin" min="1" max="20"></div>
+                <div><label class="text-xs text-gray-400 block mb-1">Culoare</label><input type="color" name="culoare" id="editMatCuloare" class="h-10 w-16 cursor-pointer"></div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('modalEditMaterie')" class="bg-bgMain border border-borderSubtle text-gray-300 px-3 py-2 rounded-lg text-xs">Anulează</button>
+                <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-2 rounded-lg text-xs">Salvează</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL EDITARE MODUL -->
+<div id="modalEditModul" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-bgCard border border-borderSubtle rounded-xl w-full max-w-md p-5 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-borderSubtle pb-3 mb-4">
+            <h3 class="text-base font-bold text-white">Editează Modulul</h3>
+            <button type="button" onclick="closeModal('modalEditModul')" class="text-gray-400 hover:text-white">✕</button>
+        </div>
+        <form id="formEditModul" method="post" class="space-y-3">
+            {% csrf_token %}
+            <div class="grid grid-cols-3 gap-3">
+                <div><label class="text-xs text-gray-400 block mb-1">Număr</label><input type="number" name="numar" id="editModNumar" required></div>
+                <div class="col-span-2"><label class="text-xs text-gray-400 block mb-1">Nume</label><input type="text" name="nume" id="editModNume" required></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="text-xs text-gray-400 block mb-1">Data început</label><input type="date" name="data_start" id="editModStart" required></div>
+                <div><label class="text-xs text-gray-400 block mb-1">Data sfârșit</label><input type="date" name="data_sfarsit" id="editModEnd" required></div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('modalEditModul')" class="bg-bgMain border border-borderSubtle text-gray-300 px-3 py-2 rounded-lg text-xs">Anulează</button>
+                <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-2 rounded-lg text-xs">Salvează</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL EDITARE EVENIMENT / VACANȚĂ -->
+<div id="modalEditEveniment" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-bgCard border border-borderSubtle rounded-xl w-full max-w-md p-5 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-borderSubtle pb-3 mb-4">
+            <h3 class="text-base font-bold text-white">Editează Eveniment / Vacanță</h3>
+            <button type="button" onclick="closeModal('modalEditEveniment')" class="text-gray-400 hover:text-white">✕</button>
+        </div>
+        <form id="formEditEveniment" method="post" class="space-y-3">
+            {% csrf_token %}
+            <div><label class="text-xs text-gray-400 block mb-1">Titlu</label><input type="text" name="titlu" id="editEvTitlu" required></div>
+            <div>
+                <label class="text-xs text-gray-400 block mb-1">Tip</label>
+                <select name="tip" id="editEvTip">
+                    <option value="vacanta">Vacanță școlară</option>
+                    <option value="sarbatoare">Sărbătoare legală / Zi liberă</option>
+                    <option value="scoala_altfel">Școala Altfel / Săptămâna Verde</option>
+                    <option value="evaluare">Evaluare / Test / Teză</option>
+                    <option value="sedinta">Ședință cu părinții / Activitate</option>
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="text-xs text-gray-400 block mb-1">De la</label><input type="date" name="data_start" id="editEvStart" required></div>
+                <div><label class="text-xs text-gray-400 block mb-1">Până la</label><input type="date" name="data_sfarsit" id="editEvEnd"></div>
+            </div>
+            <div><label class="text-xs text-gray-400 block mb-1">Descriere</label><textarea name="descriere" id="editEvDesc" rows="2"></textarea></div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('modalEditEveniment')" class="bg-bgMain border border-borderSubtle text-gray-300 px-3 py-2 rounded-lg text-xs">Anulează</button>
+                <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-2 rounded-lg text-xs">Salvează</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openModal(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+    }
+    function closeModal(id) {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+    }
+    function openEditMaterie(id, nume, presc, prof, sistem, culoare, minNote) {
+        document.getElementById('formEditMaterie').action = `/setari/materie/${id}/editeaza/`;
+        document.getElementById('editMatNume').value = nume;
+        document.getElementById('editMatPresc').value = presc;
+        document.getElementById('editMatProf').value = prof;
+        document.getElementById('editMatSistem').value = sistem;
+        document.getElementById('editMatCuloare').value = culoare;
+        document.getElementById('editMatMin').value = minNote;
+        openModal('modalEditMaterie');
+    }
+    function openEditModul(id, numar, nume, start, end) {
+        document.getElementById('formEditModul').action = `/setari/modul/${id}/editeaza/`;
+        document.getElementById('editModNumar').value = numar;
+        document.getElementById('editModNume').value = nume;
+        document.getElementById('editModStart').value = start;
+        document.getElementById('editModEnd').value = end;
+        openModal('modalEditModul');
+    }
+    function openEditEveniment(id, titlu, tip, start, end, desc) {
+        document.getElementById('formEditEveniment').action = `/setari/eveniment/${id}/editeaza/`;
+        document.getElementById('editEvTitlu').value = titlu;
+        document.getElementById('editEvTip').value = tip;
+        document.getElementById('editEvStart').value = start;
+        document.getElementById('editEvEnd').value = end;
+        document.getElementById('editEvDesc').value = desc;
+        openModal('modalEditEveniment');
+    }
+</script>
 {% endblock %}

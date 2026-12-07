@@ -48,7 +48,10 @@
                             <span class="text-gray-300">{{ n.get_tip_display }}</span>
                             {% if n.observatii %}<div class="text-gray-500">{{ n.observatii }}</div>{% endif %}
                         </td>
-                        <td class="py-3 px-3 text-right">
+                        <td class="py-3 px-3 text-right space-x-2 whitespace-nowrap">
+                            <button type="button"
+                                onclick="openEditNota('{{ n.id }}', '{{ n.materie.id }}', '{{ n.valoare_numerica|default:'' }}', '{{ n.calificativ }}', '{{ n.data|date:'Y-m-d' }}', '{{ n.tip }}', '{{ n.observatii|escapejs }}')"
+                                class="text-xs text-blue-400 hover:underline">Editează</button>
                             <a href="{% url 'sterge_nota' n.id %}" onclick="return confirm('Ștergi această notă?')" class="text-xs text-rose-400 hover:underline">Șterge</a>
                         </td>
                     </tr>
@@ -78,4 +81,78 @@
         </form>
     </div>
 </div>
+
+<!-- MODAL EDITARE NOTĂ -->
+<div id="modalEditNota" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-bgCard border border-borderSubtle rounded-xl w-full max-w-md p-5 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-borderSubtle pb-3 mb-4">
+            <h3 class="text-base font-bold text-white">Editează Nota</h3>
+            <button type="button" onclick="closeEditNota()" class="text-gray-400 hover:text-white">✕</button>
+        </div>
+        <form id="formEditNota" method="post" class="space-y-3">
+            {% csrf_token %}
+            <div>
+                <label class="text-xs text-gray-400 block mb-1">Materie</label>
+                <select name="materie" id="editNotaMaterie" required>
+                    {% for m in materii %}
+                    <option value="{{ m.id }}">{{ m.nume }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="text-xs text-gray-400 block mb-1">Notă (1–10)</label><input type="number" name="valoare_numerica" id="editNotaVal" min="1" max="10"></div>
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">Calificativ</label>
+                    <select name="calificativ" id="editNotaCal">
+                        <option value="">-- Dacă e cazul --</option>
+                        <option value="FB">FB (Foarte Bine)</option>
+                        <option value="B">B (Bine)</option>
+                        <option value="S">S (Suficient)</option>
+                        <option value="I">I (Insuficient)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="text-xs text-gray-400 block mb-1">Data</label><input type="date" name="data" id="editNotaData" required></div>
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">Tip evaluare</label>
+                    <select name="tip" id="editNotaTip">
+                        <option value="oral">Răspuns oral</option>
+                        <option value="test">Test / Lucrare scrisă</option>
+                        <option value="proiect">Proiect / Portofoliu</option>
+                        <option value="tema">Temă / Activitate clasă</option>
+                        <option value="evaluare">Evaluare sumativă</option>
+                    </select>
+                </div>
+            </div>
+            <div><label class="text-xs text-gray-400 block mb-1">Observații</label><input type="text" name="observatii" id="editNotaObs"></div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeEditNota()" class="bg-bgMain border border-borderSubtle text-gray-300 px-3 py-2 rounded-lg text-xs">Anulează</button>
+                <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-2 rounded-lg text-xs">Salvează</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openEditNota(id, matId, val, cal, data, tip, obs) {
+        document.getElementById('formEditNota').action = `/note/editeaza/${id}/`;
+        document.getElementById('editNotaMaterie').value = matId;
+        document.getElementById('editNotaVal').value = val;
+        document.getElementById('editNotaCal').value = cal;
+        document.getElementById('editNotaData').value = data;
+        document.getElementById('editNotaTip').value = tip;
+        document.getElementById('editNotaObs').value = obs;
+        const m = document.getElementById('modalEditNota');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+    }
+    function closeEditNota() {
+        const m = document.getElementById('modalEditNota');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+    }
+</script>
 {% endblock %}
