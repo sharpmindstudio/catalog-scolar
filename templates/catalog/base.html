@@ -4,6 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Catalog Școlar Familie{% endblock %}</title>
+    <script>
+        // Aplică tema înainte de randare pentru a evita flash-ul vizual
+        (function() {
+            const savedTheme = localStorage.getItem('catalogTheme') || 'dark';
+            if (savedTheme === 'light') {
+                document.documentElement.classList.remove('dark');
+                document.documentElement.classList.add('light-glass');
+            }
+        })();
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
@@ -12,22 +22,110 @@
             theme: {
                 extend: {
                     colors: {
-                        bgMain: '#0d0f13',
-                        bgSidebar: '#12151b',
-                        bgCard: '#161a22',
-                        bgHover: '#1e232e',
-                        borderSubtle: '#252a36',
+                        bgMain: 'var(--bg-main)',
+                        bgSidebar: 'var(--bg-sidebar)',
+                        bgCard: 'var(--bg-card)',
+                        bgHover: 'var(--bg-hover)',
+                        borderSubtle: 'var(--border-subtle)',
                     }
                 }
             }
         }
     </script>
     <style>
-        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        :root {
+            --bg-main: #0d0f13;
+            --bg-sidebar: #12151b;
+            --bg-card: #161a22;
+            --bg-hover: #1e232e;
+            --border-subtle: #252a36;
+            --input-bg: #0d0f13;
+            --input-border: #2b3140;
+            --input-text: #f3f4f6;
+        }
+
+        html.light-glass {
+            --bg-main: rgba(244, 247, 252, 0.72);
+            --bg-sidebar: rgba(255, 255, 255, 0.72);
+            --bg-card: rgba(255, 255, 255, 0.68);
+            --bg-hover: rgba(238, 242, 255, 0.85);
+            --border-subtle: rgba(148, 163, 184, 0.32);
+            --input-bg: rgba(255, 255, 255, 0.85);
+            --input-border: rgba(148, 163, 184, 0.45);
+            --input-text: #0f172a;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #0d0f13;
+        }
+
+        html.light-glass body {
+            background:
+                radial-gradient(at 12% 15%, rgba(191, 219, 254, 0.65) 0px, transparent 48%),
+                radial-gradient(at 88% 12%, rgba(221, 214, 254, 0.55) 0px, transparent 45%),
+                radial-gradient(at 75% 88%, rgba(186, 230, 253, 0.50) 0px, transparent 50%),
+                linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #f1f5f9 100%) fixed !important;
+            color: #1e293b !important;
+        }
+
+        /* Efect glassmorphism translucid pe carduri, sidebar și topbar în modul White Translucent */
+        html.light-glass .bg-bgCard,
+        html.light-glass .bg-bgSidebar,
+        html.light-glass header {
+            backdrop-filter: blur(16px) saturate(160%);
+            -webkit-backdrop-filter: blur(16px) saturate(160%);
+            box-shadow: 0 8px 30px rgba(15, 23, 42, 0.05);
+        }
+
+        html.light-glass .bg-bgMain,
+        html.light-glass .bg-bgMain\/90,
+        html.light-glass .bg-bgMain\/80,
+        html.light-glass .bg-bgMain\/70 {
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        /* Adaptare automată a textelor și badge-urilor pentru fundal alb translucid */
+        html.light-glass .text-white { color: #0f172a !important; }
+        html.light-glass .text-gray-100 { color: #1e293b !important; }
+        html.light-glass .text-gray-200 { color: #1e293b !important; }
+        html.light-glass .text-gray-300 { color: #334155 !important; }
+        html.light-glass .text-gray-400 { color: #475569 !important; }
+        html.light-glass .text-gray-500 { color: #64748b !important; }
+
+        /* Păstrează textul alb pe butoanele colorate și avatar-uri */
+        html.light-glass .bg-blue-600,
+        html.light-glass .bg-emerald-600,
+        html.light-glass .bg-rose-600,
+        html.light-glass .bg-amber-600,
+        html.light-glass .from-blue-500,
+        html.light-glass [style*="background-color: #"] {
+            color: #ffffff !important;
+        }
+
+        /* Badge-uri mai contrastante pe alb translucid */
+        html.light-glass .text-emerald-400,
+        html.light-glass .text-emerald-300 { color: #059669 !important; }
+        html.light-glass .text-rose-400,
+        html.light-glass .text-rose-300 { color: #e11d48 !important; }
+        html.light-glass .text-amber-400,
+        html.light-glass .text-amber-300,
+        html.light-glass .text-amber-200 { color: #d97706 !important; }
+        html.light-glass .text-blue-400,
+        html.light-glass .text-blue-300 { color: #2563eb !important; }
+
+        /* Evidențiere ziua de azi în calendar pe tema albă */
+        html.light-glass button.bg-white.text-gray-950 {
+            background: rgba(37, 99, 235, 0.14) !important;
+            border-color: #3b82f6 !important;
+            color: #0f172a !important;
+        }
+
         input, select, textarea {
-            background-color: #0d0f13 !important;
-            border: 1px solid #2b3140 !important;
-            color: #f3f4f6 !important;
+            background-color: var(--input-bg) !important;
+            border: 1px solid var(--input-border) !important;
+            color: var(--input-text) !important;
             border-radius: 0.5rem;
             padding: 0.5rem 0.75rem;
             width: 100%;
@@ -40,8 +138,8 @@
             border-color: #3b82f6 !important;
         }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #0d0f13; }
-        ::-webkit-scrollbar-thumb { background: #262b36; border-radius: 3px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 3px; }
 
         @media (min-width: 768px) {
             body.sidebar-collapsed #appSidebar { width: 4.5rem; }
@@ -51,10 +149,10 @@
         }
     </style>
 </head>
-<body class="bg-bgMain text-gray-200 min-h-screen flex antialiased">
+<body class="bg-bgMain text-gray-200 min-h-screen flex antialiased transition-colors duration-200">
 
     <!-- BACKDROP MOBIL -->
-    <div id="mobileBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 hidden md:hidden"></div>
+    <div id="mobileBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-30 hidden md:hidden"></div>
 
     <!-- SIDEBAR STÂNGA -->
     <aside id="appSidebar" class="w-64 bg-bgSidebar border-r border-borderSubtle flex flex-col justify-between fixed inset-y-0 left-0 z-40 transform -translate-x-full md:translate-x-0 transition-all duration-200">
@@ -187,8 +285,15 @@
                 <span class="text-gray-100 font-medium truncate">{% block breadcrumb %}Dashboard{% endblock %}</span>
             </div>
             <div class="flex items-center gap-2 shrink-0">
+                <!-- Buton Schimbare Temă (Dark / White Translucent) -->
+                <button type="button" onclick="toggleTheme()" id="themeToggleBtn" title="Schimbă tema (Dark / White Translucent)"
+                    class="text-xs bg-bgCard hover:bg-bgHover border border-borderSubtle px-2.5 py-1.5 rounded-full text-gray-300 flex items-center gap-1.5 transition">
+                    <span id="themeIcon">☀️</span>
+                    <span id="themeLabel" class="hidden sm:inline">White Glass</span>
+                </button>
+
                 {% if elev_curent %}
-                <span class="text-xs bg-bgCard border border-borderSubtle px-2.5 py-1 rounded-full text-gray-300 truncate max-w-[200px] sm:max-w-none">
+                <span class="text-xs bg-bgCard border border-borderSubtle px-2.5 py-1.5 rounded-full text-gray-300 truncate max-w-[180px] sm:max-w-none">
                     🎓 <span class="hidden sm:inline">{{ elev_curent.scoala|default:"Școala" }} • </span><strong>{{ elev_curent.clasa }}</strong>
                 </span>
                 {% endif %}
@@ -213,7 +318,7 @@
     </main>
 
     <!-- MODAL RAPID ADAUGĂ NOTĂ / ABSENȚĂ -->
-    <div id="quickModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div id="quickModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-bgCard border border-borderSubtle rounded-xl w-full max-w-md p-5 shadow-2xl">
             <div class="flex items-center justify-between border-b border-borderSubtle pb-3 mb-4">
                 <div class="flex gap-2">
@@ -311,6 +416,34 @@
     </div>
 
     <script>
+        function updateThemeButton() {
+            const isLight = document.documentElement.classList.contains('light-glass');
+            const icon = document.getElementById('themeIcon');
+            const label = document.getElementById('themeLabel');
+            if (icon && label) {
+                icon.textContent = isLight ? '🌙' : '☀️';
+                label.textContent = isLight ? 'Dark' : 'White Glass';
+            }
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const goingLight = !html.classList.contains('light-glass');
+            if (goingLight) {
+                html.classList.remove('dark');
+                html.classList.add('light-glass');
+                localStorage.setItem('catalogTheme', 'light');
+            } else {
+                html.classList.remove('light-glass');
+                html.classList.add('dark');
+                localStorage.setItem('catalogTheme', 'dark');
+            }
+            updateThemeButton();
+            window.dispatchEvent(new CustomEvent('catalogThemeChanged', { detail: { isLight: goingLight } }));
+        }
+
+        updateThemeButton();
+
         if (localStorage.getItem('sidebarCollapsed') === '1') {
             document.body.classList.add('sidebar-collapsed');
             const ic = document.getElementById('collapseIcon');

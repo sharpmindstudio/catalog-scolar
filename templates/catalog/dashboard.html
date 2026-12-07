@@ -269,15 +269,16 @@
     const values = {{ grafic_values|safe }};
 
     if (ctx) {
-        new Chart(ctx, {
+        const isLightInit = document.documentElement.classList.contains('light-glass');
+        const noteChart = new Chart(ctx, {
             type: 'line',
             data: {
                 labels: labels.length ? labels : ['Fără note'],
                 datasets: [{
                     label: 'Notă',
                     data: values.length ? values : [0],
-                    borderColor: '#ffffff',
-                    backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                    borderColor: isLightInit ? '#2563eb' : '#ffffff',
+                    backgroundColor: isLightInit ? 'rgba(37, 99, 235, 0.14)' : 'rgba(59, 130, 246, 0.15)',
                     borderWidth: 2,
                     pointBackgroundColor: '#3b82f6',
                     pointRadius: 4,
@@ -290,10 +291,27 @@
                 maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
                 scales: {
-                    y: { min: 1, max: 10, grid: { color: '#252a36' }, ticks: { color: '#9ca3af', stepSize: 2 } },
-                    x: { grid: { display: false }, ticks: { color: '#9ca3af', maxRotation: 0, autoSkip: true } }
+                    y: {
+                        min: 1, max: 10,
+                        grid: { color: isLightInit ? 'rgba(148, 163, 184, 0.25)' : '#252a36' },
+                        ticks: { color: isLightInit ? '#475569' : '#9ca3af', stepSize: 2 }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: isLightInit ? '#475569' : '#9ca3af', maxRotation: 0, autoSkip: true }
+                    }
                 }
             }
+        });
+
+        window.addEventListener('catalogThemeChanged', (e) => {
+            const light = e.detail.isLight;
+            noteChart.data.datasets[0].borderColor = light ? '#2563eb' : '#ffffff';
+            noteChart.data.datasets[0].backgroundColor = light ? 'rgba(37, 99, 235, 0.14)' : 'rgba(59, 130, 246, 0.15)';
+            noteChart.options.scales.y.grid.color = light ? 'rgba(148, 163, 184, 0.25)' : '#252a36';
+            noteChart.options.scales.y.ticks.color = light ? '#475569' : '#9ca3af';
+            noteChart.options.scales.x.ticks.color = light ? '#475569' : '#9ca3af';
+            noteChart.update();
         });
     }
 
@@ -366,3 +384,4 @@
     }
 </script>
 {% endblock %}
+
