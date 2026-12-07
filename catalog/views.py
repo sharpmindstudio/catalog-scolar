@@ -468,7 +468,7 @@ def orar_view(request):
         form = OrarForm(elev=elev, an_scolar=an)
 
     form.fields['zi_saptamana'].choices = [
-        c for c in form.fields['zi_saptamana'].choices if int(c[0]) <= max_zile
+        c for c in form.fields['zi_saptamana'].choices if not str(c[0]).isdigit() or int(c[0]) <= max_zile
     ]
 
     filtru_sapt = request.GET.get('sapt', 'toate')
@@ -695,3 +695,4 @@ def sterge_eveniment(request, ev_id):
     ev.delete()
     messages.info(request, "Evenimentul / vacanța a fost ștearsă.")
     return redirect('setari')
+
