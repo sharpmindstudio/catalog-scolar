@@ -1,22 +1,18 @@
-services:
+﻿services:
   catalog-scolar:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: catalog-scolar:latest
+    image: sharpmindstudio/catalog-scolar:latest
     container_name: catalog-scolar
-    pull_policy: build
     restart: unless-stopped
     ports:
       - "8069:8000"
     environment:
-      - SECRET_KEY=${SECRET_KEY:-catalog-familie-secret-key-2026-default-x9k2m}
+      - SECRET_KEY=${SECRET_KEY:-schimba-cheia-secreta-in-productie}
       - DEBUG=${DEBUG:-False}
       - ALLOWED_HOSTS=${ALLOWED_HOSTS:-*}
-      - CSRF_TRUSTED_ORIGINS=${CSRF_TRUSTED_ORIGINS:-https://*.duckdns.org,http://*.duckdns.org,http://localhost:8069}
+      - CSRF_TRUSTED_ORIGINS=${CSRF_TRUSTED_ORIGINS:-http://localhost:8069}
       - TZ=${TZ:-Europe/Bucharest}
-      - ADSERVIO_ELEV_ID=${ADSERVIO_ELEV_ID:-3416265}
-      - ADSERVIO_CLASA_ID=${ADSERVIO_CLASA_ID:-533}
+      - ADSERVIO_ELEV_ID=${ADSERVIO_ELEV_ID:-}
+      - ADSERVIO_CLASA_ID=${ADSERVIO_CLASA_ID:-}
       - ADSERVIO_ASC_ID=${ADSERVIO_ASC_ID:-32}
     volumes:
       - catalog_data:/app/data
