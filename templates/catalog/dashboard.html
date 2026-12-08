@@ -28,7 +28,27 @@
         </div>
     </div>
 
-            <!-- GRID PRINCIPAL -->
+            <style>
+        @media (min-width: 1280px) {
+            .dashboard-grid-642 {
+                display: grid !important;
+                grid-template-columns: minmax(0, 6fr) minmax(0, 4fr) minmax(0, 2fr) !important;
+                gap: 1.25rem !important;
+                align-items: start !important;
+            }
+            .dashboard-grid-642 > div {
+                grid-column: auto / auto !important;
+                min-width: 0 !important;
+            }
+        }
+        .medii-lista-compact {
+            max-height: 510px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+    </style>
+
+    <!-- GRID PRINCIPAL -->
     <div class="grid grid-cols-1 xl:grid-cols-[5fr_4.8fr_2.2fr] gap-5 items-start">
 
         <!-- COLOANA STÂNGA: CALENDAR + ORAR VERTICAL (AZI & URMĂTOAREA ZI) -->
@@ -215,7 +235,7 @@
                 <a href="{% url 'lista_note' %}" class="text-xs text-blue-400 hover:underline">Toate ›</a>
             </div>
 
-            <div class="space-y-1.5 max-h-[595px] overflow-y-auto pr-1">
+            <div class="space-y-1.5 medii-lista-compact">
                 {% for item in situatie_materii %}
                 <div>
                     <div class="flex items-center justify-between text-xs mb-1">
