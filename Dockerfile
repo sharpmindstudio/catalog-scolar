@@ -7,7 +7,7 @@ ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libjpeg-dev zlib1g-dev ca-certificates curl gnupg \
+    libjpeg-dev zlib1g-dev ca-certificates curl gnupg unzip xz-utils fontconfig procps \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
