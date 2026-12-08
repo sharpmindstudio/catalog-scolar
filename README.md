@@ -126,7 +126,7 @@ docker run -d \
 
 ### Pasul 1: Aflarea ID-urilor din contul Adservio
 
-1. Autentifică-te în [login.adservio.ro](https://login.adservio.ro/) dintr-un browser desktop și deschide pagina de **Note** sau **Absențe**.
+1. Autentifică-te în [adservio.ro/ro/auth](https://www.adservio.ro/ro/auth) dintr-un browser desktop și deschide pagina de **Note** sau **Absențe**.
 2. Deschide **Developer Tools** (`F12`), mergi la tab-ul **Network** și filtrează după **Fetch/XHR**.
 3. Reîncarcă pagina (`F5`) și selectează una dintre cererile API trimise către Adservio.
 4. Din **Headers → Request URL** sau **Payload**, notează valorile numerice pentru:
