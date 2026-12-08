@@ -2,18 +2,15 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libjpeg-dev zlib1g-dev ca-certificates curl gnupg unzip xz-utils fontconfig procps \
+    libjpeg-dev zlib1g-dev chromium \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
 RUN python -m pip install --no-cache-dir -r requirements.txt
-RUN python -m playwright install chromium
-RUN python -m playwright install-deps chromium && rm -rf /var/lib/apt/lists/*
 
 COPY . .
 

@@ -32,7 +32,10 @@ class AdservioClient:
 
     def _ensure_session(self, playwright, asc_id: int = 32):
         print(f"[Adservio] Pornesc Chromium (headless={self.headless})...", flush=True)
-        browser = playwright.chromium.launch(headless=self.headless)
+        launch_kwargs = {"headless": self.headless}
+        if Path("/usr/bin/chromium").exists():
+            launch_kwargs["executable_path"] = "/usr/bin/chromium"
+        browser = playwright.chromium.launch(**launch_kwargs)
         context_kwargs = {}
         if self.state_file.exists():
             print(f"[Adservio] Încarc sesiunea din {self.state_file}...", flush=True)
