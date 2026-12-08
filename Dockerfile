@@ -7,13 +7,13 @@ ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libjpeg-dev zlib1g-dev \
+    libjpeg-dev zlib1g-dev ca-certificates curl gnupg \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN python -m pip install --no-cache-dir -r requirements.txt \
-    && python -m playwright install --with-deps chromium \
-    && rm -rf /var/lib/apt/lists/*
+RUN python -m pip install --no-cache-dir -r requirements.txt
+RUN python -m playwright install chromium
+RUN python -m playwright install-deps chromium && rm -rf /var/lib/apt/lists/*
 
 COPY . .
 
