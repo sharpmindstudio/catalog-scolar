@@ -28,14 +28,12 @@
         </div>
     </div>
 
-        <!-- GRID PRINCIPAL -->
+            <!-- GRID PRINCIPAL -->
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
 
-        <!-- RÂND 1: CALENDAR ȘCOLAR (STÂNGA) + ORAR (DREAPTA) -->
-        <div class="xl:col-span-12 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-            <!-- CARD CALENDAR ȘCOLAR -->
-            <div class="lg:col-span-7 bg-bgCard border border-borderSubtle rounded-xl p-4">
+        <!-- COLOANA STÂNGA: CALENDAR + ORAR VERTICAL (AZI & URMĂTOAREA ZI) -->
+        <div class="xl:col-span-5 bg-bgCard border border-borderSubtle rounded-xl p-4">
+            <div>
                 <div class="flex items-center justify-between mb-3">
                     <div>
                         <h2 class="text-base font-semibold text-white">Calendar Școlar</h2>
@@ -58,7 +56,7 @@
                         {% for zi in sapt %}
                         <button type="button"
                             onclick="deschideDetaliiZi('{{ zi.data|date:'Y-m-d' }}')"
-                            class="min-h-[62px] p-1.5 rounded-lg border text-left flex flex-col justify-between transition relative overflow-hidden
+                            class="min-h-[72px] p-1.5 rounded-lg border text-left flex flex-col justify-between transition relative overflow-hidden
                             {% if zi.este_azi %}
                                 bg-white text-gray-950 border-white ring-2 ring-blue-500/50
                             {% elif not zi.in_luna %}
@@ -108,17 +106,17 @@
                 </div>
             </div>
 
-            <!-- COLOANA ORAR: AZI & URMĂTOAREA ZI -->
-            <div class="lg:col-span-5 flex flex-col gap-4">
-                <div class="bg-bgCard border border-borderSubtle rounded-xl p-4">
-                    <div class="text-xs font-semibold text-white mb-2.5 flex items-center justify-between">
+            <!-- ORAR VERTICAL: AZI & URMĂTOAREA ZI DE ȘCOALĂ -->
+            <div class="mt-4 pt-3 border-t border-borderSubtle grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-bgMain/70 border border-borderSubtle rounded-lg p-3">
+                    <div class="text-xs font-semibold text-white mb-2 flex items-center justify-between">
                         <span>🕒 Orarul de azi</span>
                         <span class="text-[10px] text-gray-400">{{ tip_sapt_azi }}</span>
                     </div>
                     {% if orar_azi %}
                     <div class="space-y-1.5">
                         {% for o in orar_azi %}
-                        <div class="flex items-center gap-2 text-xs bg-bgMain/80 border border-borderSubtle px-2.5 py-1.5 rounded-md">
+                        <div class="flex items-center gap-2 text-xs bg-bgCard border border-borderSubtle px-2.5 py-1.5 rounded-md">
                             <span class="text-blue-400 font-mono text-[11px] shrink-0">{{ o.ora_start|time:"H:i" }}</span>
                             <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: {{ o.materie.culoare }};"></span>
                             <span class="text-gray-200 truncate" title="{{ o.materie.nume }}">{{ o.materie.nume }}</span>
@@ -130,8 +128,8 @@
                     {% endif %}
                 </div>
 
-                <div class="bg-bgCard border border-borderSubtle rounded-xl p-4">
-                    <div class="text-xs font-semibold text-white mb-2.5 flex items-center justify-between">
+                <div class="bg-bgMain/70 border border-borderSubtle rounded-lg p-3">
+                    <div class="text-xs font-semibold text-white mb-2 flex items-center justify-between">
                         <span>⏭️ Următoarea zi</span>
                         {% if orar_urmator %}
                         <span class="text-[10px] text-gray-400">{{ orar_urmator.zi_nume }}, {{ orar_urmator.data|fmt_data }}</span>
@@ -140,7 +138,7 @@
                     {% if orar_urmator and orar_urmator.ore %}
                     <div class="space-y-1.5">
                         {% for o in orar_urmator.ore %}
-                        <div class="flex items-center gap-2 text-xs bg-bgMain/80 border border-borderSubtle px-2.5 py-1.5 rounded-md">
+                        <div class="flex items-center gap-2 text-xs bg-bgCard border border-borderSubtle px-2.5 py-1.5 rounded-md">
                             <span class="text-emerald-400 font-mono text-[11px] shrink-0">{{ o.ora_start|time:"H:i" }}</span>
                             <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: {{ o.materie.culoare }};"></span>
                             <span class="text-gray-200 truncate" title="{{ o.materie.nume }}">{{ o.materie.nume }}</span>
@@ -152,7 +150,6 @@
                     {% endif %}
                 </div>
             </div>
-
         </div>
 
         <!-- COLOANA MIJLOC: GRAFIC EVOLUȚIE + CARDURI SUMAR -->
