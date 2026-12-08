@@ -28,14 +28,14 @@
         </div>
     </div>
 
-    <!-- GRID PRINCIPAL -->
-    <div class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-12 gap-5 items-start">
+        <!-- GRID PRINCIPAL -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
 
-        <!-- CALENDAR + ORAR UNA LÂNGĂ ALTA -->
-        <div class="md:col-span-2 2xl:col-span-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+        <!-- RÂND 1: CALENDAR ȘCOLAR (STÂNGA) + ORAR (DREAPTA) -->
+        <div class="xl:col-span-12 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
             <!-- CARD CALENDAR ȘCOLAR -->
-            <div class="md:col-span-7 bg-bgCard border border-borderSubtle rounded-xl p-4">
+            <div class="lg:col-span-7 bg-bgCard border border-borderSubtle rounded-xl p-4">
                 <div class="flex items-center justify-between mb-3">
                     <div>
                         <h2 class="text-base font-semibold text-white">Calendar Școlar</h2>
@@ -58,7 +58,7 @@
                         {% for zi in sapt %}
                         <button type="button"
                             onclick="deschideDetaliiZi('{{ zi.data|date:'Y-m-d' }}')"
-                            class="min-h-[64px] p-1.5 rounded-lg border text-left flex flex-col justify-between transition relative overflow-hidden
+                            class="min-h-[62px] p-1.5 rounded-lg border text-left flex flex-col justify-between transition relative overflow-hidden
                             {% if zi.este_azi %}
                                 bg-white text-gray-950 border-white ring-2 ring-blue-500/50
                             {% elif not zi.in_luna %}
@@ -109,7 +109,7 @@
             </div>
 
             <!-- COLOANA ORAR: AZI & URMĂTOAREA ZI -->
-            <div class="md:col-span-5 flex flex-col gap-4">
+            <div class="lg:col-span-5 flex flex-col gap-4">
                 <div class="bg-bgCard border border-borderSubtle rounded-xl p-4">
                     <div class="text-xs font-semibold text-white mb-2.5 flex items-center justify-between">
                         <span>🕒 Orarul de azi</span>
