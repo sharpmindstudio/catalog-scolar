@@ -1,0 +1,13 @@
+﻿.git
+.gitignore
+.venv
+__pycache__
+*.pyc
+*.pyo
+.env
+db.sqlite3
+adservio_state.json
+adservio_endpoints.json
+media/
+staticfiles/
+data/
