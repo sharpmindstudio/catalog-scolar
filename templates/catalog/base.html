@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ro" class="dark">
 <head>
     <meta charset="UTF-8">
@@ -80,7 +80,7 @@
             box-shadow: 0 8px 30px rgba(15, 23, 42, 0.05);
         }
 
-        html.light-glass .bg-bgMain,
+        html.light-glass :not(body).bg-bgMain,
         html.light-glass .bg-bgMain\/90,
         html.light-glass .bg-bgMain\/80,
         html.light-glass .bg-bgMain\/70 {
@@ -156,8 +156,8 @@
     <div id="mobileBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-30 hidden md:hidden"></div>
 
     <!-- SIDEBAR STÂNGA -->
-    <aside id="appSidebar" class="w-64 bg-bgSidebar border-r border-borderSubtle flex flex-col justify-between fixed inset-y-0 left-0 z-40 transform -translate-x-full md:translate-x-0 transition-all duration-200">
-        <div>
+    <aside id="appSidebar" class="w-64 h-screen max-h-[100dvh] bg-bgSidebar border-r border-borderSubtle flex flex-col justify-between fixed top-0 bottom-0 left-0 z-40 transform -translate-x-full md:translate-x-0 transition-all duration-200">
+        <div class="flex-1 overflow-y-auto min-h-0">
             <!-- Header Brand + Buton Restrângere -->
             <div class="p-3.5 border-b border-borderSubtle flex items-center justify-between gap-2">
                 <div class="flex items-center gap-3 min-w-0">
@@ -238,7 +238,7 @@
         </div>
 
         <!-- Selector Copil (Stânga Jos) -->
-        <div class="p-3 border-t border-borderSubtle bg-bgSidebar">
+        <div class="p-3 border-t border-borderSubtle bg-bgSidebar shrink-0">
             {% if toti_elevii|length > 1 %}
             <div class="sb-text mb-2">
                 <label class="text-[10px] uppercase tracking-wider text-gray-500 block mb-1 px-1">Schimbă copilul</label>

@@ -6,3 +6,6 @@ data/
 media/
 *.sqlite3
 .DS_Store
+adservio_state.json
+adservio_endpoints.json
+db.sqlite3

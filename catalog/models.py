@@ -1,4 +1,4 @@
-﻿from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP
 from django.db import models
 from django.utils import timezone
 
@@ -147,6 +147,7 @@ class Materie(models.Model):
     culoare = models.CharField(max_length=7, default='#6366f1')
     note_minime = models.PositiveIntegerField(default=3, help_text="Număr minim recomandat de note")
     activa = models.BooleanField(default=True)
+    adservio_id = models.CharField(max_length=50, blank=True, null=True, db_index=True)
 
     class Meta:
         verbose_name = "Materie"
@@ -197,6 +198,7 @@ class Orar(models.Model):
     ora_sfarsit = models.TimeField()
     materie = models.ForeignKey(Materie, on_delete=models.CASCADE, related_name='ore_orar')
     sala = models.CharField(max_length=50, blank=True, default='')
+    adservio_id = models.CharField(max_length=50, blank=True, null=True, unique=True)
     SAPT_CHOICES = [('toate', 'Toate săptămânile'), ('impara', 'Săptămână Impară (S1, S3...)'), ('para', 'Săptămână Pară (S2, S4...)')]
     saptamana_tip = models.CharField(max_length=10, choices=SAPT_CHOICES, default='toate', verbose_name='Săptămâna')
 
@@ -231,6 +233,7 @@ class Nota(models.Model):
     calificativ = models.CharField(max_length=5, choices=CALIFICATIVE, blank=True, default='')
     tip = models.CharField(max_length=20, choices=TIP_EVALUARE, default='oral')
     observatii = models.CharField(max_length=255, blank=True, default='')
+    adservio_id = models.CharField(max_length=50, blank=True, null=True, unique=True)
     creat_la = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -275,6 +278,7 @@ class Absenta(models.Model):
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='nemotivata')
     motiv = models.CharField(max_length=255, blank=True, default='', help_text="Ex: Scutire medicală, cerere părinte")
     document_scutire = models.FileField(upload_to='scutiri/', blank=True, null=True)
+    adservio_id = models.CharField(max_length=50, blank=True, null=True, unique=True)
     creat_la = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -298,6 +302,10 @@ class SetariSecuritate(models.Model):
     format_data = models.CharField(max_length=16, choices=FORMAT_CHOICES, default='d.m.Y', verbose_name='Format afișare dată')
     ZILE_STUDIU_CHOICES = [(5, '5 zile (Luni – Vineri)'), (7, '7 zile (Luni – Duminică)')]
     zile_studiu = models.IntegerField(choices=ZILE_STUDIU_CHOICES, default=5, verbose_name='Zile de studiu pe săptămână')
+    adservio_sync_activ = models.BooleanField(default=True, verbose_name='Sincronizare automată Adservio')
+    adservio_sync_ora = models.TimeField(default='14:00', verbose_name='Ora sincronizării zilnice')
+    adservio_ultima_sincronizare = models.DateTimeField(blank=True, null=True)
+    adservio_ultimul_status = models.CharField(max_length=255, blank=True, default='')
 
     class Meta:
         verbose_name = "Setări Securitate"

@@ -1,4 +1,4 @@
-﻿{% extends "catalog/base.html" %}
+{% extends "catalog/base.html" %}
 {% load catalog_extras %}
 {% block title %}Setări & Customizare{% endblock %}
 {% block breadcrumb %}Setări Generale & Copii{% endblock %}
@@ -61,6 +61,64 @@
                 </div>
             </div>
         </form>
+    </div>
+
+    <!-- SECȚIUNEA 0.5: SINCRONIZARE ADSERVIO -->
+    <div class="bg-bgCard border border-borderSubtle rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-3">
+            <div>
+                <h2 class="text-lg font-bold text-white">🔄 Sincronizare Adservio</h2>
+                <p class="text-xs text-gray-400">
+                    Importă automat materiile, calificativele/notele, absențele și orarul din contul Adservio.
+                    {% if securitate.adservio_ultima_sincronizare %}
+                        <br><span class="text-gray-300 font-medium">Ultima rulare ({{ securitate.adservio_ultima_sincronizare|date:"d.m.Y H:i" }}): {{ securitate.adservio_ultimul_status }}</span>
+                    {% endif %}
+                </p>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="text-xs px-2.5 py-1 rounded-full border {% if adservio_state_exists %}bg-emerald-500/15 border-emerald-500/30 text-emerald-300{% else %}bg-rose-500/15 border-rose-500/30 text-rose-300{% endif %}">
+                    {% if adservio_state_exists %}Sesiune Activă{% else %}Sesiune Lipsă{% endif %}
+                </span>
+                <form method="post" action="{% url 'sincronizeaza_adservio_acum' %}">
+                    {% csrf_token %}
+                    <button type="submit" onclick="this.textContent='Se sincronizează...'; this.classList.add('opacity-70');" class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-4 rounded-lg text-xs transition cursor-pointer">
+                        Sincronizează acum
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <form method="post" action="{% url 'salveaza_config_adservio' %}" class="bg-bgMain p-4 rounded-lg border border-borderSubtle space-y-3">
+                {% csrf_token %}
+                <div class="text-xs font-semibold text-gray-300">⏰ Sincronizare automată zilnică (Europe/Bucharest)</div>
+                <div class="flex flex-wrap items-center gap-4">
+                    <label class="text-sm text-gray-200 flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="adservio_sync_activ" {% if securitate.adservio_sync_activ %}checked{% endif %} class="w-4 h-4">
+                        Activă zilnic
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <label for="adservio_sync_ora" class="text-xs text-gray-400">Ora:</label>
+                        <input type="time" id="adservio_sync_ora" name="adservio_sync_ora" value="{{ securitate.adservio_sync_ora|time:'H:i'|default:'14:00' }}" class="px-2.5 py-1.5 text-xs rounded-lg border border-borderSubtle bg-bgCard text-white">
+                    </div>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-1.5 px-3.5 rounded-lg text-xs transition cursor-pointer">
+                        Salvează
+                    </button>
+                </div>
+            </form>
+
+            <form method="post" action="{% url 'incarca_sesiune_adservio' %}" enctype="multipart/form-data" class="bg-bgMain p-4 rounded-lg border border-borderSubtle space-y-3">
+                {% csrf_token %}
+                <div class="text-xs font-semibold text-gray-300">🔑 Actualizare sesiune (adservio_state.json)</div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="file" name="state_file" accept=".json,application/json" class="text-xs text-gray-300 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-blue-600/20 file:text-blue-300 hover:file:bg-blue-600/30">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-1.5 px-3.5 rounded-lg text-xs transition cursor-pointer">
+                        Încarcă JSON
+                    </button>
+                </div>
+                <p class="text-[11px] text-gray-500">Dacă expiră sesiunea în Docker, rulează local <code class="text-gray-300">manage.py sync_adservio --headed</code> și încarcă aici fișierul rezultat.</p>
+            </form>
+        </div>
     </div>
 
     <!-- SECȚIUNEA 1: PROFIL COPIL -->
@@ -266,6 +324,7 @@
         </div>
     </div>
 </div>
+</div>
 
 <!-- MODAL EDITARE MATERIE -->
 <div id="modalEditMaterie" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
@@ -368,51 +427,4 @@
             </div>
         </form>
     </div>
-</div>
 {% endblock %}
-
-{% block extra_js %}
-<script>
-    function openModal(id) {
-        const el = document.getElementById(id);
-        el.classList.remove('hidden');
-        el.classList.add('flex');
-    }
-    function closeModal(id) {
-        const el = document.getElementById(id);
-        el.classList.add('hidden');
-        el.classList.remove('flex');
-    }
-    function openEditMaterie(id, nume, presc, prof, sistem, culoare, minNote) {
-        document.getElementById('formEditMaterie').action = `/setari/materie/${id}/editeaza/`;
-        document.getElementById('editMatNume').value = nume;
-        document.getElementById('editMatPresc').value = presc;
-        document.getElementById('editMatProf').value = prof;
-        document.getElementById('editMatSistem').value = sistem;
-        document.getElementById('editMatCuloare').value = culoare;
-        document.getElementById('editMatMin').value = minNote;
-        openModal('modalEditMaterie');
-    }
-    function openEditModul(id, numar, nume, start, end) {
-        document.getElementById('formEditModul').action = `/setari/modul/${id}/editeaza/`;
-        document.getElementById('editModNumar').value = numar;
-        document.getElementById('editModNume').value = nume;
-        setPickerDate('editModStart', start);
-        setPickerDate('editModEnd', end);
-        openModal('modalEditModul');
-    }
-    function openEditEveniment(id, titlu, tip, start, end, desc) {
-        document.getElementById('formEditEveniment').action = `/setari/eveniment/${id}/editeaza/`;
-        document.getElementById('editEvTitlu').value = titlu;
-        document.getElementById('editEvTip').value = tip;
-        setPickerDate('editEvStart', start);
-        setPickerDate('editEvEnd', end);
-        document.getElementById('editEvDesc').value = desc;
-        openModal('modalEditEveniment');
-    }
-</script>
-{% endblock %}
-
-
-
-

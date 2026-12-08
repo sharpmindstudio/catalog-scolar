@@ -1,4 +1,4 @@
-﻿services:
+services:
   catalog-scolar:
     build:
       context: .
@@ -15,6 +15,9 @@
       - ALLOWED_HOSTS=${ALLOWED_HOSTS:-*}
       - CSRF_TRUSTED_ORIGINS=${CSRF_TRUSTED_ORIGINS:-https://*.duckdns.org,http://*.duckdns.org,http://localhost:8069}
       - TZ=${TZ:-Europe/Bucharest}
+      - ADSERVIO_ELEV_ID=${ADSERVIO_ELEV_ID:-3416265}
+      - ADSERVIO_CLASA_ID=${ADSERVIO_CLASA_ID:-533}
+      - ADSERVIO_ASC_ID=${ADSERVIO_ASC_ID:-32}
     volumes:
       - catalog_data:/app/data
       - catalog_media:/app/media
@@ -22,4 +25,3 @@
 volumes:
   catalog_data:
   catalog_media:
-

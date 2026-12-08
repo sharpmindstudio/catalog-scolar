@@ -1,4 +1,4 @@
-﻿import calendar
+import calendar
 import re
 import time
 from datetime import date, datetime, timedelta
@@ -8,6 +8,9 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.utils import timezone
 from django.db.models import Q
+import json
+from django.core.management import call_command
+from .services.adservio import get_default_state_file
 
 from .templatetags.catalog_extras import formateaza_data_ro
 from .models import (
@@ -621,6 +624,8 @@ def setari_view(request):
         'modul_form': ModulForm(),
         'an_form': AnScolarForm(instance=an) if an else AnScolarForm(),
         'securitate': SetariSecuritate.get_solo(),
+        'adservio_state_exists': get_default_state_file().exists(),
+        'adservio_state_path': str(get_default_state_file()),
     }
     return render(request, 'catalog/setari.html', context)
 
@@ -696,3 +701,52 @@ def sterge_eveniment(request, ev_id):
     messages.info(request, "Evenimentul / vacanța a fost ștearsă.")
     return redirect('setari')
 
+
+
+def sincronizeaza_adservio_acum(request):
+    if request.method == 'POST':
+        try:
+            call_command('sync_adservio')
+            sec = SetariSecuritate.get_solo()
+            messages.success(request, f"Sincronizare Adservio finalizată! ({sec.adservio_ultimul_status})")
+        except Exception as exc:
+            messages.error(request, f"Sincronizarea Adservio a eșuat: {exc}")
+    return redirect('setari')
+
+
+def salveaza_config_adservio(request):
+    if request.method == 'POST':
+        sec = SetariSecuritate.get_solo()
+        sec.adservio_sync_activ = request.POST.get('adservio_sync_activ') == 'on'
+        ora_str = (request.POST.get('adservio_sync_ora') or '').strip()
+        if ora_str:
+            try:
+                sec.adservio_sync_ora = datetime.strptime(ora_str, '%H:%M').time()
+            except ValueError:
+                messages.error(request, "Format oră invalid (folosește HH:MM, ex. 14:00).")
+                return redirect('setari')
+        sec.save(update_fields=['adservio_sync_activ', 'adservio_sync_ora'])
+        messages.success(request, "Programarea sincronizării Adservio a fost salvată.")
+    return redirect('setari')
+
+
+def incarca_sesiune_adservio(request):
+    if request.method == 'POST':
+        f = request.FILES.get('state_file')
+        if not f:
+            messages.error(request, "Selectează fișierul adservio_state.json înainte de încărcare.")
+            return redirect('setari')
+        try:
+            raw = f.read().decode('utf-8')
+            parsed = json.loads(raw)
+            cookies = parsed.get('cookies') if isinstance(parsed, dict) else None
+            if not isinstance(cookies, list) or not any(c.get('name') == 'ADST' for c in cookies):
+                messages.error(request, "Fișierul nu conține o sesiune Adservio validă (lipsește cookie-ul ADST).")
+                return redirect('setari')
+            target = get_default_state_file()
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(raw, encoding='utf-8')
+            messages.success(request, f"Sesiunea Adservio a fost actualizată în {target}.")
+        except Exception as exc:
+            messages.error(request, f"Fișier JSON invalid: {exc}")
+    return redirect('setari')

@@ -1,4 +1,4 @@
-﻿from django.urls import path
+from django.urls import path
 from . import views
 
 urlpatterns = [
@@ -17,6 +17,9 @@ urlpatterns = [
     path('orar/sterge/<int:ora_id>/', views.sterge_ora, name='sterge_ora'),
     path('setari/', views.setari_view, name='setari'),
     path('setari/pin/', views.salveaza_pin, name='salveaza_pin'),
+    path('setari/adservio/sync/', views.sincronizeaza_adservio_acum, name='sincronizeaza_adservio_acum'),
+    path('setari/adservio/config/', views.salveaza_config_adservio, name='salveaza_config_adservio'),
+    path('setari/adservio/sesiune/', views.incarca_sesiune_adservio, name='incarca_sesiune_adservio'),
     path('setari/copil/<int:elev_id>/editeaza/', views.editeaza_copil, name='editeaza_copil'),
     path('setari/copil/<int:elev_id>/sterge/', views.sterge_copil, name='sterge_copil'),
     path('setari/materie/<int:materie_id>/editeaza/', views.editeaza_materie, name='editeaza_materie'),
